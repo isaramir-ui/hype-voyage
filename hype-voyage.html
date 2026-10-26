@@ -1,0 +1,1004 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hype Voyage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: a 390px phone column — 16:9 player with the voyage loop, channel row, phase card pinned over a scrolling chat, input bar. Dark-only by design (Twitch mobile). */
+:root {
+  --bg: #0e0e10;
+  --frame: #050507;
+  --surface: #18181b;
+  --surface-2: #1f1f23;
+  --surface-3: #26262c;
+  --line: #2f2f35;
+  --text: #efeff1;
+  --muted: #adadb8;
+  --faint: #6e6e78;
+  --accent: #9147ff;
+  --accent-hover: #772ce8;
+  --accent-ink: #bf94ff;
+  --accent-deep: #2b1d4f;
+  --live: #eb0400;
+  --danger: #e91916;
+  --paper: #e9e6f2;
+  --paper-ink: #3a2a63;
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+html, body { height: 100%; }
+body { background: var(--frame); color: var(--text); font-family: var(--font); font-size: 14px; display: grid; place-items: center; overflow: hidden; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+
+.app { position: relative; width: 100%; max-width: 390px; height: 100%; max-height: 844px; background: var(--bg); display: flex; flex-direction: column; overflow: hidden; }
+@media (min-width: 440px) and (min-height: 700px) {
+  .app { border-radius: 28px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+}
+
+/* ---------- Player ---------- */
+.player { position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; flex: none; overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 30% 20%, #2a2a33 0%, transparent 60%),
+    radial-gradient(80% 80% at 80% 90%, #1d1a26 0%, transparent 60%),
+    #17171c; }
+.player .placeholder { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 700; letter-spacing: .14em; color: var(--faint); pointer-events: none; }
+.player svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.chip { position: absolute; top: 18.5%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; padding: 4px 9px; border-radius: 4px; background: rgba(14,14,16,.88); color: var(--text); font-variant-numeric: tabular-nums; transition: background .3s; }
+.chip.lastcall { background: var(--danger); animation: pulse 1s ease-in-out infinite; }
+.chip.arrived { background: var(--accent); }
+@keyframes pulse { 50% { box-shadow: 0 0 0 4px rgba(233,25,22,.25); } }
+.vtoast { position: absolute; top: 36%; left: 50%; transform: translate(-50%, 6px); opacity: 0; font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 999px; background: var(--accent); color: #fff; white-space: nowrap; transition: opacity .25s, transform .25s; pointer-events: none; }
+.vtoast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.track { fill: none; stroke: rgba(239,239,241,.6); stroke-width: 1.6; stroke-dasharray: 3 4; }
+.wake { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+.wake-glow { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; opacity: .35; filter: blur(3px); }
+.flag-pole { stroke: #8f8f99; stroke-width: 1.4; }
+.flag-cloth { fill: #8f8f99; }
+.flag-num { fill: #cfcfd6; font: 700 8px var(--font); text-anchor: middle; }
+.flag.reached .flag-pole { stroke: var(--accent-ink); }
+.flag.reached .flag-cloth { fill: var(--accent); }
+.flag.pop { animation: flagpop .6s cubic-bezier(.3,1.6,.5,1); transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes flagpop { 0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
+.ship-bob { animation: bob 1.8s ease-in-out infinite; }
+.anchored .ship-bob { animation: none; }
+@keyframes bob { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-1.5px) rotate(3deg); } }
+.anchor { opacity: 0; transition: opacity .3s; }
+.anchored .anchor { opacity: 1; }
+
+/* ---------- Channel row ---------- */
+.channel { display: flex; align-items: center; gap: 10px; padding: 10px 16px; flex: none; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: #3a3a44; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--live); flex: none; cursor: default; }
+.channel .who { flex: 1; min-width: 0; }
+.channel .name { font-weight: 700; font-size: 14px; }
+.channel .title { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.channel .title span { color: var(--accent-ink); }
+.viewers { font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 5px; }
+.viewers::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--live); }
+.btn { border-radius: 6px; font-weight: 600; font-size: 13px; padding: 9px 14px; transition: background .15s, transform .1s; }
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-ghost { background: var(--surface-3); color: var(--text); }
+.btn-ghost:hover { background: #33333b; }
+.follow.on { background: var(--surface-3); }
+
+/* ---------- Chat ---------- */
+.chat { flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); background: var(--bg); }
+.chat-head { text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--muted); padding: 10px 0; border-bottom: 1px solid var(--line); user-select: none; }
+.phase-slot { padding: 10px 12px 0; flex: none; }
+.phase-slot:empty { display: none; }
+.messages { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 6px; scrollbar-width: thin; }
+.msg { font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.msg b { font-weight: 700; }
+.msg .sq { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.evt { font-size: 12.5px; line-height: 1.4; color: var(--text); background: var(--surface-2); border-radius: 6px; padding: 8px 10px; }
+.evt em { font-style: normal; color: var(--accent-ink); font-weight: 600; }
+.evt .dim { color: var(--muted); }
+.evt.gift { background: #241a3b; border: 1px solid #4b3486; }
+.evt.mine { border: 1px solid var(--accent); }
+.evt.streamer { background: #2a1f45; }
+.tag { display: inline-block; font-size: 9px; font-weight: 800; letter-spacing: .05em; padding: 2px 5px; border-radius: 3px; background: var(--paper); color: #111; margin-right: 6px; vertical-align: 1px; }
+.msg-enter { animation: msgin .25s ease-out; }
+@keyframes msgin { from { opacity: 0; transform: translateY(4px); } }
+
+/* Phase cards */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.card.board { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(145,71,255,.25) inset; }
+.card.lastcall { border-color: rgba(233,25,22,.6); background: linear-gradient(180deg, #221214, var(--surface) 70%); }
+.card .row { display: flex; align-items: center; gap: 12px; }
+.card .ttl { font-size: 15px; font-weight: 700; text-wrap: balance; }
+.card .sub { font-size: 12px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.eyebrow { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; color: var(--muted); }
+.stampmini { width: 48px; height: 48px; border-radius: 50%; border: 1.5px dashed var(--accent-ink); display: grid; place-items: center; font-size: 8.5px; font-weight: 800; letter-spacing: .06em; color: var(--accent-ink); flex: none; }
+.stampmini.solid { border: 2.5px solid var(--accent); background: var(--accent-deep); color: #fff; }
+.meter .mrow { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.meter .mrow b { color: var(--text); }
+.bar { height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 2px; transition: width .2s linear; }
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btns.three { grid-template-columns: repeat(3, 1fr); }
+.act { background: var(--surface-3); border-radius: 6px; padding: 8px 4px; text-align: center; display: flex; flex-direction: column; gap: 1px; transition: background .15s, transform .1s; }
+.act:hover { background: #33333b; }
+.act:active { transform: scale(.96); }
+.act strong { font-size: 13px; font-weight: 700; }
+.act small { font-size: 10.5px; color: var(--muted); }
+.act.prime { background: var(--accent); }
+.act.prime:hover { background: var(--accent-hover); }
+.act.prime small { color: #e4d6ff; }
+.stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stats b { color: var(--text); font-size: 15px; font-weight: 800; margin-right: 3px; }
+.reveal { font-size: 12px; color: var(--muted); }
+.reveal b { color: var(--text); }
+.lc-head { font-size: 15px; font-weight: 800; text-wrap: balance; }
+.lc-flow { display: flex; align-items: center; gap: 10px; }
+.lc-flow .arrow { color: var(--muted); }
+.lc-flow p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.lc-flow p b { color: var(--text); }
+.inner { background: var(--bg); border-radius: 8px; padding: 10px; display: flex; align-items: center; gap: 12px; }
+.inner .t { font-weight: 700; font-size: 13.5px; }
+.inner .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.ride-note { font-size: 12px; color: var(--muted); text-align: center; padding: 2px 0; }
+
+/* Input bar */
+.inputbar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); flex: none; position: relative; }
+.shipbtn { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; flex: none; transition: background .15s; }
+.shipbtn:hover { background: var(--accent-hover); }
+.shipbtn.nudge { animation: nudge 1.6s ease-in-out infinite; }
+@keyframes nudge { 50% { box-shadow: 0 0 0 6px rgba(145,71,255,.25); } }
+.field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 8px; padding: 0 10px; height: 40px; }
+.field input { flex: 1; min-width: 0; background: none; border: 0; color: var(--text); font: inherit; font-size: 13.5px; outline: none; }
+.field input::placeholder { color: var(--faint); }
+.field svg { flex: none; color: var(--muted); }
+.tray { position: absolute; left: 12px; right: 12px; bottom: calc(100% + 8px); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 10px; transform-origin: 20px 100%; animation: trayin .18s ease-out; z-index: 5; }
+@keyframes trayin { from { opacity: 0; transform: scale(.94); } }
+.tray .eyebrow { display: flex; justify-content: space-between; }
+.tray .note { font-size: 11px; color: var(--faint); }
+
+/* Toast */
+.toast { position: absolute; left: 50%; bottom: 74px; transform: translate(-50%, 8px); opacity: 0; background: var(--paper); color: #111; font-size: 12.5px; font-weight: 600; padding: 8px 12px; border-radius: 8px; white-space: nowrap; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 20; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Arrival sheet ---------- */
+.scrim { position: absolute; left: 0; right: 0; bottom: 0; top: calc(min(390px, 100vw) * 9 / 16); background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 10; }
+.scrim.open { opacity: 1; pointer-events: auto; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #141417; border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; padding: 8px 16px max(16px, env(safe-area-inset-bottom, 0px)); transform: translateY(105%); transition: transform .45s cubic-bezier(.2,.9,.25,1.05); z-index: 11; display: flex; flex-direction: column; gap: 12px; max-height: calc(100% - 120px); overflow-y: auto; }
+.sheet.open { transform: translateY(0); }
+.grab { width: 36px; height: 4px; border-radius: 2px; background: #3a3a42; margin: 0 auto 4px; }
+.sheet-head { text-align: center; }
+.sheet-head .eyebrow { color: var(--accent-ink); }
+.sheet-head h2 { margin: 4px 0 2px; font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+.sheet-head p { margin: 0; font-size: 13px; color: var(--muted); }
+.postcard { background: #fafafa; color: #18181b; border-radius: 10px; overflow: hidden; margin: 0 8px; transform: rotate(-1.2deg); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.sheet.open .postcard { animation: cardin .7s .15s cubic-bezier(.2,1.3,.4,1) both; }
+@keyframes cardin { from { transform: rotate(-8deg) translateY(30px) scale(.9); opacity: 0; } }
+.frame { position: relative; aspect-ratio: 16/9; background:
+  radial-gradient(60% 80% at 70% 40%, rgba(145,71,255,.55), transparent 70%),
+  radial-gradient(40% 60% at 25% 70%, rgba(191,148,255,.35), transparent 70%),
+  linear-gradient(135deg, #d9d6e2, #c6c2d3); display: grid; place-items: center; }
+.frame span { font-size: 10px; font-weight: 800; letter-spacing: .12em; color: #4a4458; }
+.frame .ts { position: absolute; right: 8px; bottom: 6px; font-size: 9.5px; letter-spacing: .04em; font-weight: 700; color: #4a4458; font-variant-numeric: tabular-nums; }
+.pc-body { padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.pc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pc-top b { font-size: 14.5px; }
+.pill { font-size: 9.5px; font-weight: 800; letter-spacing: .04em; background: var(--accent); color: #fff; padding: 3px 6px; border-radius: 4px; white-space: nowrap; }
+.pc-meta { font-size: 11.5px; color: #6b6b75; font-variant-numeric: tabular-nums; }
+.sig { border: 1px dashed #b9b9c3; border-radius: 6px; padding: 8px; text-align: center; font-size: 11px; color: #55555f; font-weight: 600; letter-spacing: .03em; }
+.levelup { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; display: flex; gap: 12px; align-items: center; font-size: 13px; line-height: 1.4; }
+.plus1 { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--accent); background: var(--accent-deep); display: grid; place-items: center; font-weight: 800; font-size: 12px; flex: none; }
+.confetti { position: absolute; inset: 0; pointer-events: none; z-index: 12; }
+
+/* ---------- Passport ---------- */
+.passport { position: absolute; inset: 0; background: var(--bg); z-index: 30; display: flex; flex-direction: column; transform: translateX(100%); transition: transform .35s cubic-bezier(.2,.9,.25,1); }
+.passport.open { transform: translateX(0); }
+.pp-head { display: flex; align-items: center; gap: 10px; padding: 14px 12px; padding-top: max(14px, env(safe-area-inset-top, 0px)); border-bottom: 1px solid var(--line); }
+.pp-head h1 { font-size: 16px; font-weight: 700; margin: 0; }
+.back { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 6px; }
+.back:hover { background: var(--surface-2); }
+.tabs { display: flex; gap: 20px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.tabs button { padding: 12px 0 10px; font-size: 13.5px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; }
+.tabs button[aria-selected="true"] { color: var(--text); border-color: var(--accent); }
+.pp-body { flex: 1; overflow-y: auto; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.pp-sum { font-size: 13px; color: var(--muted); }
+.stampgrid { background: var(--surface); border-radius: 12px; padding: 16px 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 4px; }
+.stamp { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; position: relative; }
+.stamp svg { width: 76px; height: 76px; }
+.stamp b { font-size: 12.5px; }
+.stamp small { font-size: 11px; color: var(--muted); }
+.stamp .new { position: absolute; top: -4px; right: 14px; font-size: 9px; font-weight: 800; background: var(--accent); color: #fff; padding: 2px 5px; border-radius: 3px; letter-spacing: .05em; }
+.stamp.fresh svg { animation: stampin .6s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes stampin { from { transform: scale(1.6) rotate(-12deg); opacity: 0; } }
+.howto { background: var(--surface); border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.5; }
+.howto .eyebrow { margin-bottom: 4px; }
+.ladder { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.ladder span { white-space: nowrap; }
+.ladder i { font-style: normal; color: var(--faint); }
+.ladder em { font-style: normal; color: var(--muted); font-size: 11.5px; }
+.ladder .me { color: var(--accent-ink); font-weight: 700; }
+.nextdest { margin-top: auto; background: var(--surface); border: 1px solid var(--accent-deep); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.nextdest .eyebrow { color: var(--accent-ink); display: flex; align-items: center; gap: 8px; }
+.nextdest .t { font-weight: 700; font-size: 14.5px; }
+.nextdest .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.nextdest .btn { width: 100%; padding: 11px; }
+.list { background: var(--surface); border-radius: 12px; overflow: hidden; }
+.list div { display: flex; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.list div:last-child { border-bottom: 0; }
+.list span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.empty { color: var(--muted); font-size: 13px; text-align: center; padding: 30px 10px; line-height: 1.5; }
+
+/* ---------- Debug ---------- */
+.debug { position: fixed; top: 12px; right: 12px; width: 260px; max-width: calc(100vw - 24px); background: rgba(24,24,27,.97); border: 1px solid #45454f; border-radius: 10px; padding: 12px; z-index: 100; font-size: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
+.debug header { display: flex; justify-content: space-between; align-items: center; font-weight: 800; letter-spacing: .04em; font-size: 11px; color: var(--accent-ink); }
+.debug .grp { display: flex; flex-direction: column; gap: 6px; }
+.debug label { color: var(--muted); font-size: 11px; font-weight: 600; }
+.debug .bs { display: flex; flex-wrap: wrap; gap: 4px; }
+.debug .bs button { background: var(--surface-3); padding: 5px 8px; border-radius: 5px; font-size: 11.5px; font-weight: 600; }
+.debug .bs button:hover { background: #3a3a44; }
+.debug .bs button.on { background: var(--accent); }
+.debug input[type=range] { width: 100%; accent-color: var(--accent); }
+.debug select { background: var(--surface-3); color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 4px; font: inherit; }
+.debug .hint { color: var(--faint); font-size: 10.5px; line-height: 1.4; }
+.debug .live { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 11px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+</style>
+
+<div class="app" id="app">
+  <!-- Player + voyage loop -->
+  <div class="player" id="player">
+    <div class="placeholder">LIVE STREAM</div>
+    <svg id="loop" viewBox="0 0 390 219.375" aria-label="Voyage progress around the player">
+      <defs>
+        <pattern id="checker" width="4" height="4" patternUnits="userSpaceOnUse">
+          <rect width="4" height="4" fill="#fff"/><rect width="2" height="2" fill="#111"/><rect x="2" y="2" width="2" height="2" fill="#111"/>
+        </pattern>
+      </defs>
+      <path id="track" class="track"/>
+      <path id="wakeGlow" class="wake-glow"/>
+      <path id="wake" class="wake"/>
+      <g id="flags"></g>
+      <g id="ship">
+        <g id="shipFlip">
+          <g class="ship-bob" style="transform-box: fill-box; transform-origin: 50% 100%">
+            <line x1="0" y1="-14" x2="0" y2="-1" stroke="#efeff1" stroke-width="1.2"/>
+            <path d="M0.8 -14 L0.8 -3 L8.5 -3 Z" fill="#bf94ff"/>
+            <path d="M-0.8 -11 L-0.8 -3 L-6 -3 Z" fill="#9147ff"/>
+            <path d="M-9 -1.5 L9 -1.5 L6 3.5 L-6 3.5 Z" fill="#efeff1"/>
+            <path d="M-6 3.5 L6 3.5" stroke="#9147ff" stroke-width="1"/>
+          </g>
+        </g>
+        <g class="anchor" transform="translate(0 9)">
+          <circle cx="0" cy="-2.5" r="1.4" fill="none" stroke="#efeff1" stroke-width="1"/>
+          <path d="M0 -1 V5 M-3.5 2.5 Q0 6.5 3.5 2.5" fill="none" stroke="#efeff1" stroke-width="1.1" stroke-linecap="round"/>
+        </g>
+      </g>
+    </svg>
+    <div class="chip" id="chip">NOW BOARDING</div>
+    <div class="vtoast" id="vtoast"></div>
+  </div>
+
+  <!-- Channel -->
+  <div class="channel">
+    <div class="avatar" id="avatar" title="[STREAMER]"></div>
+    <div class="who">
+      <div class="name">[STREAMER]</div>
+      <div class="title">[Stream title] · <span>[Category]</span></div>
+    </div>
+    <div class="viewers" id="viewers">4,812</div>
+    <button class="btn btn-primary follow" id="follow">Follow</button>
+  </div>
+
+  <!-- Chat -->
+  <section class="chat">
+    <div class="chat-head" id="chatHead">STREAM CHAT</div>
+    <div class="phase-slot" id="phaseSlot"></div>
+    <div class="messages" id="messages" aria-live="polite"></div>
+    <div class="inputbar">
+      <div class="tray" id="tray" hidden></div>
+      <button class="shipbtn" id="shipBtn" aria-label="Fuel the voyage">
+        <svg width="20" height="20" viewBox="-10 -15 20 20" aria-hidden="true">
+          <line x1="0" y1="-14" x2="0" y2="-1" stroke="#fff" stroke-width="1.4"/>
+          <path d="M1 -14 L1 -3 L8.5 -3 Z" fill="#fff"/>
+          <path d="M-1 -11 L-1 -3 L-6 -3 Z" fill="#fff" opacity=".7"/>
+          <path d="M-9 -1.5 L9 -1.5 L6 3.5 L-6 3.5 Z" fill="#fff"/>
+        </svg>
+      </button>
+      <form class="field" id="chatForm">
+        <input id="chatInput" type="text" placeholder="Send a message" autocomplete="off" aria-label="Send a message">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 1.5 14.5 8 8 14.5 1.5 8Z"/></svg>
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="M6 10.5c.8 1 1.8 1.5 3 1.5s2.2-.5 3-1.5"/><circle cx="6.5" cy="7" r=".6" fill="currentColor"/><circle cx="11.5" cy="7" r=".6" fill="currentColor"/></svg>
+      </form>
+    </div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Arrival takeover -->
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-label="Voyage complete">
+    <div class="grab"></div>
+    <div class="sheet-head">
+      <div class="eyebrow">VOYAGE COMPLETE</div>
+      <h2>Arrived: Stream PB</h2>
+      <p><span id="arrAboard">418</span> passengers made the trip</p>
+    </div>
+    <div class="postcard">
+      <div class="frame"><span>AUTO-CAPTURED PEAK FRAME</span><div class="ts" id="peakTs">2:41</div></div>
+      <div class="pc-body">
+        <div class="pc-top"><b>Postcard from Stream PB</b><span class="pill" id="pcBadge">TIER 2+</span></div>
+        <div class="pc-meta" id="pcMeta">Oct 19 · 4 of 4 stops · 418 aboard</div>
+        <div class="sig">[STREAMER SIGNATURE / VOICE LINE]</div>
+      </div>
+    </div>
+    <div class="levelup"><div class="plus1">+1</div><div id="levelText">Every stamp from this trip went up a level. Yours is now Inked.</div></div>
+    <div class="btns">
+      <button class="btn btn-ghost" id="sheetBack">Back to chat</button>
+      <button class="btn btn-primary" id="sheetPassport">View passport</button>
+    </div>
+  </div>
+  <canvas class="confetti" id="confetti"></canvas>
+
+  <!-- Passport -->
+  <div class="passport" id="passport" aria-hidden="true">
+    <div class="pp-head">
+      <button class="back" id="ppBack" aria-label="Back to stream">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3 5 9l6 6"/></svg>
+      </button>
+      <h1>[STREAMER]'s Passport</h1>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="channel">This channel</button>
+      <button role="tab" aria-selected="false" data-tab="all">All channels</button>
+      <button role="tab" aria-selected="false" data-tab="postcards">Postcards</button>
+    </div>
+    <div class="pp-body" id="ppBody"></div>
+  </div>
+</div>
+
+<!-- Hidden debug panel: press D, triple-tap "STREAM CHAT", or open with #debug -->
+<div class="debug" id="debug" hidden>
+  <header><span>HYPE VOYAGE · DEBUG</span><button id="dbgClose" aria-label="Close debug">✕</button></header>
+  <div class="grp"><label>Jump to state</label>
+    <div class="bs">
+      <button data-jump="boarding">Now boarding</button>
+      <button data-jump="transit">In transit</button>
+      <button data-jump="lastcall">Last call</button>
+      <button data-jump="arrival">Arrival</button>
+      <button data-jump="layover">Layover</button>
+      <button data-jump="passport">Passport</button>
+    </div>
+  </div>
+  <div class="grp"><label for="dbgProg">Ship target <span id="dbgProgVal">0%</span></label>
+    <input type="range" id="dbgProg" min="0" max="95" step="1" value="0">
+  </div>
+  <div class="grp"><label>Clock speed</label>
+    <div class="bs" id="dbgSpeed">
+      <button data-speed="1" class="on">1×</button><button data-speed="5">5×</button><button data-speed="20">20×</button><button id="dbgPause">Pause</button>
+    </div>
+    <div class="live" id="dbgLive"></div>
+  </div>
+  <div class="grp"><label for="dbgLevel">My stamp level</label>
+    <div class="bs"><select id="dbgLevel"></select><button id="dbgStamp">Earn stamp now</button></div>
+  </div>
+  <div class="bs"><button id="dbgRestart">Restart voyage</button><button id="dbgSurge">Community surge +10%</button></div>
+  <div class="hint">Press D to toggle. Voyage is 3:00 long; boarding is the first 30s, last call the final 60s.</div>
+</div>
+
+<script>
+(() => {
+  // ---------- Config ----------
+  const TOTAL = 180, BOARD = 30, LASTCALL = 60, STAY = 30;
+  const STOPS = [0.19, 0.38, 0.57, 0.76];
+  const DEST = 0.95;
+  const LEVELS = [
+    { name: 'Witness', how: 'stay 30s' },
+    { name: 'Inked', how: 'Bits' },
+    { name: 'Sticker', how: 'Sub' },
+    { name: "Gifter's Seal", how: '5+ gifts' },
+    { name: 'Postcard', how: 'Tier 2/3' },
+  ];
+  const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five'];
+  const USERS = [
+    ['nova_k', '#ff7f50', '#9147ff'], ['pixel_tess', '#3d9bff'], ['dev.0', '#4fd18b'], ['kel_r', '#e6b422', '#2bb3a5'],
+    ['jun0', '#ff6fb5'], ['maya_w', '#a77bff'], ['ari_m', '#ff9b3d'], ['jordan_23', '#59c3ff'], ['tomo', '#9be564'], ['lux.fm', '#ff5c5c'],
+  ];
+  const CHAT = {
+    boarding: ['all aboard', "we're actually doing it lol", "first time here, what's the boat?", '@dev.0 stay 30s, you get a stamp', 'where are we sailing', 'BOARDING', 'got my ticket', 'stream PB let’s go', 'o7 captain'],
+    transit: ['stop 2 lets gooo', 'the boat is moving fr', 'look at the wake', 'keep it moving chat', 'we need the next flag', 'what does stop 3 reveal??', 'ship +4 lets go', 'hype hype hype', 'smooth sailing'],
+    lastcall: ['GO GO GO', "we're so close", 'LAST CALL CHAT', "don't let it anchor again", 'PUSH', 'one more flag', 'CHEER CHEER', 'clock is ticking'],
+    arrived: ['WE MADE IT', 'postcard secured', 'GG chat', 'land ho', 'that was so fun', 'framing this postcard'],
+    layover: ['so close', 'wait I still got a stamp?', 'next stream we finish it', 'anchored again lol', 'gg we tried'],
+  };
+
+  // ---------- State ----------
+  const S = {};
+  function freshState() {
+    Object.assign(S, {
+      elapsed: 0, stay: 0, p: 0, disp: 0, speed: 1, paused: false, outcome: null,
+      stampEarned: false, myLevel: 0, prevLevel: 0, firstClass: false,
+      aboard: 214, gifted: 0, viewers: 4812, reached: 0, anchorPos: 0,
+      nextEvt: BOARD + 1.5, nextMsg: 0.6, rodeAlong: false, peakAt: 0, peakRate: 0,
+      phaseKey: null, sheetShown: false, myBits: 0, myGifts: 0,
+    });
+  }
+  freshState();
+
+  // ---------- Elements ----------
+  const $ = (id) => document.getElementById(id);
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const track = $('track'), wake = $('wake'), wakeGlow = $('wakeGlow'), flagsG = $('flags'), ship = $('ship'), shipFlip = $('shipFlip');
+  const chip = $('chip'), slot = $('phaseSlot'), msgs = $('messages'), tray = $('tray');
+
+  // ---------- Loop geometry ----------
+  const R = { x0: 14, y0: 24, x1: 376, y1: 203, r: 12 };
+  const d = `M ${R.x0 + R.r} ${R.y0} H ${R.x1 - R.r} A ${R.r} ${R.r} 0 0 1 ${R.x1} ${R.y0 + R.r} V ${R.y1 - R.r} A ${R.r} ${R.r} 0 0 1 ${R.x1 - R.r} ${R.y1} H ${R.x0 + R.r} A ${R.r} ${R.r} 0 0 1 ${R.x0} ${R.y1 - R.r} V ${R.y0 + R.r} A ${R.r} ${R.r} 0 0 1 ${R.x0 + R.r} ${R.y0}`;
+  [track, wake, wakeGlow].forEach((el) => el.setAttribute('d', d));
+  const L = track.getTotalLength();
+  const at = (f) => track.getPointAtLength(Math.max(0, Math.min(1, f)) * L);
+
+  // start marker, numbered flags, checkered destination
+  (function drawFlags() {
+    const s = at(0);
+    flagsG.insertAdjacentHTML('beforeend', `<rect x="${s.x - 5}" y="${s.y - 5}" width="10" height="10" rx="2" fill="#efeff1"/>`);
+    STOPS.forEach((f, i) => {
+      const p = at(f);
+      const onTop = p.y < R.y0 + 2, onBottom = p.y > R.y1 - 2;
+      const ly = onBottom ? p.y + 11 : p.y + 11;
+      const lx = onTop || onBottom ? p.x : p.x + (p.x > 195 ? -8 : 8);
+      const g = document.createElementNS(svgNS, 'g');
+      g.setAttribute('class', 'flag');
+      g.dataset.i = i;
+      g.innerHTML = `<line class="flag-pole" x1="${p.x}" y1="${p.y}" x2="${p.x}" y2="${p.y - 16}"/>
+        <path class="flag-cloth" d="M${p.x + .5} ${p.y - 16} L${p.x + 10.5} ${p.y - 12.5} L${p.x + .5} ${p.y - 9} Z"/>
+        <text class="flag-num" x="${lx}" y="${onTop || onBottom ? ly : p.y + 3}">${i + 1}</text>`;
+      flagsG.appendChild(g);
+    });
+    const e = at(DEST);
+    flagsG.insertAdjacentHTML('beforeend', `<g id="destFlag"><line class="flag-pole" x1="${e.x}" y1="${e.y}" x2="${e.x}" y2="${e.y - 18}" stroke="#efeff1"/>
+      <rect x="${e.x + .5}" y="${e.y - 18}" width="11" height="8" fill="url(#checker)"/></g>`);
+  })();
+  const flagEls = [...flagsG.querySelectorAll('.flag')];
+
+  let facing = 1;
+  function drawShip() {
+    const f = S.disp;
+    const p = at(f);
+    const a = at(f - 0.004), b = at(f + 0.004);
+    const dx = b.x - a.x;
+    if (Math.abs(dx) > 0.5) facing = dx > 0 ? 1 : -1;
+    ship.setAttribute('transform', `translate(${p.x.toFixed(2)} ${(p.y - 1).toFixed(2)})`);
+    shipFlip.setAttribute('transform', `scale(${facing} 1)`);
+    const len = (f * L).toFixed(1);
+    wake.setAttribute('stroke-dasharray', `${len} ${L * 2}`);
+    wakeGlow.setAttribute('stroke-dasharray', `0 ${Math.max(0, f * L - 26).toFixed(1)} ${Math.min(26, f * L).toFixed(1)} ${L * 2}`);
+    ship.parentNode.classList.toggle('anchored', S.outcome === 'layover');
+  }
+
+  // ---------- Helpers ----------
+  const fmt = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const num = (n) => n.toLocaleString('en-US');
+
+  function addLine(html, cls = '', animate = true) {
+    const el = document.createElement('div');
+    el.className = cls + (animate ? ' msg-enter' : '');
+    el.innerHTML = html;
+    const nearBottom = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 60;
+    msgs.appendChild(el);
+    while (msgs.children.length > 80) msgs.firstChild.remove();
+    if (nearBottom || !animate) msgs.scrollTop = msgs.scrollHeight;
+  }
+  function chatMsg(u, text, animate) {
+    const [name, color, sq] = u;
+    addLine(`${sq ? `<span class="sq" style="background:${sq}"></span>` : ''}<b style="color:${color}">${esc(name)}</b>: ${esc(text)}`, 'msg', animate);
+  }
+  function evt(html, cls = '', animate) { addLine(html, 'evt ' + cls, animate); }
+
+  let toastT, vtoastT;
+  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1800); }
+  function vtoast(t) { const el = $('vtoast'); el.textContent = t; el.classList.add('show'); clearTimeout(vtoastT); vtoastT = setTimeout(() => el.classList.remove('show'), 2200); }
+
+  // ---------- Phase ----------
+  function phase() {
+    if (S.outcome) return S.outcome;
+    if (S.elapsed < BOARD) return 'boarding';
+    if (TOTAL - S.elapsed <= LASTCALL) return 'lastcall';
+    return 'transit';
+  }
+  function legInfo() {
+    const n = S.reached;
+    const start = n === 0 ? 0 : STOPS[n - 1];
+    const end = n < 4 ? STOPS[n] : DEST;
+    const pct = Math.max(0, Math.min(99, Math.floor(((S.disp - start) / (end - start)) * 100)));
+    return { n, pct, label: n < 4 ? `Stop ${n + 1}` : 'Stream PB' };
+  }
+
+  const actionsHTML = () => `
+    <button class="act" data-act="cheer"><strong>Cheer</strong><small>100 Bits</small></button>
+    <button class="act" data-act="gift"><strong>Gift 5</strong><small>tickets</small></button>
+    <button class="act prime" data-act="first"><strong>First class</strong><small>Tier 2/3</small></button>`;
+
+  function stampMini() {
+    return S.stampEarned
+      ? `<div class="stampmini solid">${LEVELS[S.myLevel].name.toUpperCase().replace("'", '’').split(' ')[0]}</div>`
+      : `<div class="stampmini">STAMP</div>`;
+  }
+
+  function renderCard() {
+    const ph = phase();
+    const key = ph + '|' + S.rodeAlong + '|' + S.stampEarned + '|' + S.myLevel + '|' + (ph === 'transit' ? S.reached : '');
+    if (key === S.phaseKey) return;
+    S.phaseKey = key;
+    let h = '';
+    if (ph === 'boarding') {
+      h = `<div class="card board">
+        <div class="row">${stampMini()}<div><div class="ttl">The chat is setting sail</div><div class="sub">Destination: Stream PB · <span data-k="aboard"></span> aboard</div></div></div>
+        <div class="meter"><div class="mrow"><span data-k="stayLabel"></span><b data-k="stayLeft"></b></div><div class="bar"><i data-w="stay"></i></div></div>
+        ${S.rodeAlong ? `<div class="ride-note">You're riding along. Tap the ship below anytime to push it forward.</div>` :
+          `<div class="btns"><button class="btn btn-ghost" data-ui="ride">Just ride along</button><button class="btn btn-primary" data-ui="punch">Punch a ticket</button></div>`}
+      </div>`;
+    } else if (ph === 'transit') {
+      const n = S.reached;
+      const reveal = n < 4 ? `Stop ${n + 1} reveals: <b>[STREAMER'S STOP ${n + 1} REWARD]</b>` : `Stream PB reveals: <b>[STREAMER'S DESTINATION REWARD]</b>`;
+      h = `<div class="card">
+        <div class="stats"><span><b data-k="aboard"></b>aboard</span><span><b data-k="legPct"></b><span data-k="legLabel"></span></span><span><b data-k="gifted"></b>gifted on</span></div>
+        <div class="bar"><i data-w="leg"></i></div>
+        <div class="reveal">${reveal}</div>
+        <div class="btns three">${actionsHTML()}</div>
+      </div>`;
+    } else if (ph === 'lastcall') {
+      const lvl = S.myLevel, nxt = Math.min(4, lvl + 1);
+      h = `<div class="card lastcall">
+        <div class="lc-head"><span data-k="toGo"></span> to go. Every stamp levels up if we arrive.</div>
+        <div class="lc-flow">
+          <div class="stampmini" style="border-color:var(--muted);color:var(--muted)">NOW</div><span class="arrow">→</span>
+          <div class="stampmini solid">+1</div>
+          <p>Your <b>${LEVELS[lvl].name}</b> stamp becomes <b>${lvl === 4 ? 'a gold Postcard' : LEVELS[nxt].name}</b> on arrival${S.stampEarned ? '' : ' (once you’ve stayed 30s)'}</p>
+        </div>
+        <div class="btns three">${actionsHTML()}</div>
+      </div>`;
+    } else if (ph === 'arrived') {
+      h = `<div class="card">
+        <div class="row"><div class="stampmini solid">+1</div><div style="flex:1"><div class="ttl">Arrived at Stream PB</div><div class="sub">${num(S.aboard)} passengers · your stamp is now ${LEVELS[S.myLevel].name}</div></div></div>
+        <div class="btns"><button class="btn btn-ghost" data-ui="postcard">See postcard</button><button class="btn btn-primary" data-ui="passport">View passport</button></div>
+      </div>`;
+    } else if (ph === 'layover') {
+      const n = S.reached;
+      const where = n === 0 ? 'the dock' : `Stop ${n}`;
+      const short = 5 - n;
+      h = `<div class="card">
+        <div class="eyebrow">LAYOVER · NO TAKEOVER</div>
+        <div class="ttl">Anchored at ${where}, ${WORDS[short]} stop${short === 1 ? '' : 's'} short of Stream PB</div>
+        <div class="sub" style="font-size:12.5px;line-height:1.45">The next voyage on this channel starts from ${where}, so this page can still be finished.</div>
+        ${S.stampEarned ? `<div class="inner"><div class="stampmini solid" style="font-size:8px">${n === 0 ? 'DOCK' : 'STOP ' + n}</div><div><div class="t">You still earned your stamp</div><div class="s">Marked “Layover · ${where}” · page unfinished</div></div></div>`
+          : `<div class="inner"><div class="stampmini">STAMP</div><div><div class="t">No stamp this time</div><div class="s">Stay 30s during the next voyage to earn one</div></div></div>`}
+        <div class="btns"><button class="btn btn-ghost" data-ui="passport">View passport</button><button class="btn btn-primary" data-ui="notify">${S.notify ? 'You’ll be notified' : 'Notify me next trip'}</button></div>
+      </div>`;
+    }
+    slot.innerHTML = h;
+  }
+
+  function updateLive() {
+    const ph = phase();
+    const rem = TOTAL - S.elapsed;
+    // chip
+    let t = '', cls = '';
+    if (ph === 'boarding') t = `NOW BOARDING → STREAM PB · ${fmt(rem)}`;
+    else if (ph === 'transit') t = S.reached >= 4 ? `FINAL LEG · ${fmt(rem)} LEFT` : `STOP ${S.reached + 1} OF 4 · ${fmt(rem)} LEFT`;
+    else if (ph === 'lastcall') { t = `LAST CALL · ${fmt(rem)}`; cls = 'lastcall'; }
+    else if (ph === 'arrived') { t = 'ARRIVED · STREAM PB'; cls = 'arrived'; }
+    else if (ph === 'layover') t = S.reached ? `ANCHORED AT STOP ${S.reached}` : 'ANCHORED AT THE DOCK';
+    if (chip.textContent !== t) chip.textContent = t;
+    chip.className = 'chip ' + cls;
+
+    const leg = legInfo();
+    const vals = {
+      aboard: num(S.aboard), gifted: num(S.gifted),
+      legPct: leg.pct + '%', legLabel: 'to ' + leg.label,
+      toGo: Math.max(1, Math.ceil((DEST - S.disp) / DEST * 100)) + '%',
+      stayLabel: S.stampEarned ? `Stamp earned · ${LEVELS[S.myLevel].name}` : `Stay ${STAY}s to earn your stamp`,
+      stayLeft: S.stampEarned ? '✓' : Math.ceil(STAY - S.stay) + 's',
+    };
+    slot.querySelectorAll('[data-k]').forEach((el) => { const v = vals[el.dataset.k]; if (el.textContent !== v) el.textContent = v; });
+    slot.querySelectorAll('[data-w]').forEach((el) => {
+      const w = el.dataset.w === 'stay' ? Math.min(1, S.stay / STAY) : leg.pct / 100;
+      el.style.width = (w * 100).toFixed(1) + '%';
+    });
+    $('viewers').textContent = num(S.viewers);
+    $('shipBtn').classList.toggle('nudge', ph === 'lastcall');
+    flagEls.forEach((f, i) => f.classList.toggle('reached', i < S.reached));
+    $('destFlag').style.opacity = 1;
+    if (!$('debug').hidden) {
+      $('dbgLive').textContent = `${ph} · t=${fmt(S.elapsed)} · target ${(S.p * 100).toFixed(0)}% · ship ${(S.disp * 100).toFixed(0)}%`;
+      if (document.activeElement !== $('dbgProg')) { $('dbgProg').value = Math.round(S.p * 100); $('dbgProgVal').textContent = Math.round(S.p * 100) + '%'; }
+    }
+  }
+
+  // ---------- Events ----------
+  function reachStop(i, silent) {
+    S.reached = i + 1;
+    if (silent) return;
+    const f = flagEls[i];
+    f.classList.remove('pop'); void f.getBBox(); f.classList.add('pop');
+    vtoast(`Stop ${i + 1} reached`);
+    evt(`<em>Stop ${i + 1} reached</em> · [STOP ${i + 1} REWARD] unlocked`, 'gift');
+  }
+
+  function earnStamp(silent) {
+    S.stampEarned = true;
+    if (silent) return;
+    evt(`<b>You</b> boarded as a passenger <span class="dim">· ${LEVELS[S.myLevel].name} stamp earned</span>`, 'mine');
+    toast(`Stamp earned · ${LEVELS[S.myLevel].name}`);
+  }
+
+  function community() {
+    const u = pick(USERS);
+    const r = Math.random();
+    let amt;
+    if (r < 0.5) {
+      const bits = pick([100, 100, 200, 500]);
+      amt = bits / 100 * rand(0.008, 0.012);
+      evt(`<b style="color:${u[1]}">${u[0]}</b> punched ${bits} Bits <em>· ship +${Math.max(1, Math.round(amt * 100))}%</em>`);
+    } else if (r < 0.75) {
+      const n = pick([1, 5, 5, 10]);
+      amt = n * 0.0035;
+      S.gifted += n; S.aboard += n;
+      if (n >= 5) evt(`<b style="color:${u[1]}">${u[0]}</b> bought ${n} tickets for new riders <em>· Gifter's Seal</em>`, 'gift');
+      else evt(`<b style="color:${u[1]}">${u[0]}</b> gifted a ticket <span class="dim">· 1 new passenger boarded</span>`);
+    } else if (r < 0.88) {
+      amt = 0.014;
+      evt(`<span class="tag">1ST CLASS</span><b style="color:${u[1]}">${u[0]}</b> upgraded to Tier ${pick([2, 3])}`);
+    } else {
+      amt = 0.004;
+      S.aboard += 1;
+      evt(`<b style="color:${u[1]}">${u[0]}</b> boarded as a passenger <span class="dim">· stamp earned</span>`);
+    }
+    push(amt);
+  }
+
+  function push(amt) {
+    S.p = Math.min(DEST, S.p + amt);
+    // remember the most intense moment for the postcard's "peak frame"
+    S.peakRate = S.peakRate * 0.8 + amt;
+    if (S.peakRate > (S.peakMax || 0)) { S.peakMax = S.peakRate; S.peakAt = S.elapsed; }
+  }
+
+  function doAction(kind) {
+    tray.hidden = true;
+    const ph = phase();
+    if (ph === 'arrived' || ph === 'layover') { toast('This voyage has ended'); return; }
+    if (kind === 'cheer') {
+      push(0.03); S.myBits += 100;
+      S.myLevel = Math.max(S.myLevel, 1);
+      evt(`<b>You</b> cheered 100 Bits <em>· ship +3%</em>`, 'mine');
+      toast('Ship +3% · Inked stamp unlocked');
+    } else if (kind === 'gift') {
+      push(0.05); S.gifted += 5; S.aboard += 5; S.myGifts += 5;
+      S.myLevel = Math.max(S.myLevel, 3);
+      evt(`<b>You</b> bought 5 tickets for new riders <em>· Gifter's Seal</em>`, 'gift mine');
+      setTimeout(() => evt(`5 new passengers boarded <span class="dim">· thanks to you</span>`), 600);
+      toast("Ship +5% · Gifter's Seal unlocked");
+    } else if (kind === 'first') {
+      push(0.08); S.firstClass = true;
+      S.myLevel = 4;
+      evt(`<span class="tag">1ST CLASS</span><b>You</b> upgraded to Tier 2 <em>· ship +8%</em>`, 'mine');
+      toast('Ship +8% · Postcard stamp unlocked');
+    }
+  }
+
+  function arrive(silent) {
+    S.outcome = 'arrived';
+    S.prevLevel = S.myLevel;
+    if (S.stampEarned) S.myLevel = Math.min(4, S.myLevel + 1);
+    S.reached = 4;
+    tray.hidden = true;
+    if (!silent) {
+      evt(`<em>Arrived at Stream PB</em> · ${num(S.aboard)} passengers made the trip`, 'gift');
+      setTimeout(() => chatMsg(USERS[0], 'WE MADE IT'), 400);
+      setTimeout(() => chatMsg(USERS[1], 'postcard secured'), 900);
+    }
+    openSheet();
+  }
+
+  function layover(silent) {
+    S.outcome = 'layover';
+    S.anchorPos = S.reached ? STOPS[S.reached - 1] : 0;
+    tray.hidden = true;
+    if (!silent) {
+      evt(`<b>[STREAMER]</b>: we finish this trip next stream, same destination`, 'streamer');
+      setTimeout(() => chatMsg(USERS[0], 'so close'), 700);
+      setTimeout(() => chatMsg(USERS[2], 'wait I still got a stamp?'), 1500);
+    }
+  }
+
+  // ---------- Arrival sheet ----------
+  function openSheet() {
+    S.sheetShown = true;
+    $('arrAboard').textContent = num(S.aboard);
+    $('pcMeta').textContent = `Oct 19 · 4 of 4 stops · ${num(S.aboard)} aboard`;
+    $('peakTs').textContent = `PEAK · ${fmt(S.peakAt || 141)} IN`;
+    $('pcBadge').textContent = S.firstClass ? 'TIER 2+' : LEVELS[S.myLevel].name.toUpperCase();
+    $('levelText').textContent = !S.stampEarned
+      ? 'Every stamp from this trip went up a level. Stay 30s next voyage to start your own.'
+      : S.prevLevel === 4
+        ? 'Every stamp from this trip went up a level. Yours was already a Postcard, so it turned gold.'
+        : `Every stamp from this trip went up a level. Yours is now ${LEVELS[S.myLevel].name}.`;
+    $('scrim').classList.add('open');
+    $('sheet').classList.add('open');
+    confetti();
+  }
+  function closeSheet() { $('scrim').classList.remove('open'); $('sheet').classList.remove('open'); }
+
+  function confetti() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const c = $('confetti'), app = $('app');
+    c.width = app.clientWidth * devicePixelRatio; c.height = app.clientHeight * devicePixelRatio;
+    const ctx = c.getContext('2d'); ctx.scale(devicePixelRatio, devicePixelRatio);
+    const W = app.clientWidth, H = app.clientHeight;
+    const cols = ['#9147ff', '#bf94ff', '#efeff1', '#772ce8'];
+    const parts = Array.from({ length: 110 }, () => ({ x: W / 2 + rand(-40, 40), y: H * 0.42, vx: rand(-4, 4), vy: rand(-9, -3), r: rand(0, 6.28), vr: rand(-0.2, 0.2), w: rand(4, 8), h: rand(2, 4), c: pick(cols) }));
+    const t0 = performance.now();
+    (function frame(t) {
+      const k = (t - t0) / 1000;
+      ctx.clearRect(0, 0, W, H);
+      parts.forEach((p) => { p.vy += 0.22; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        ctx.save(); ctx.globalAlpha = Math.max(0, 1 - k / 2.6); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore(); });
+      if (k < 2.6) requestAnimationFrame(frame); else ctx.clearRect(0, 0, W, H);
+    })(t0);
+  }
+
+  // ---------- Passport ----------
+  const HISTORY = [
+    { lvl: 0, date: 'Sep 20' }, { lvl: 1, date: 'Sep 27' }, { lvl: 2, date: 'Oct 2' }, { lvl: 3, date: "Oct 5" },
+  ];
+  const shipGlyph = (color, s = 1) => `<g transform="scale(${s})"><line x1="0" y1="-11" x2="0" y2="1" stroke="${color}" stroke-width="1.4"/><path d="M1 -11 L1 -1 L8 -1 Z" fill="${color}"/><path d="M-1 -8 L-1 -1 L-5.5 -1 Z" fill="${color}" opacity=".7"/><path d="M-9 1 L9 1 L6 6 L-6 6 Z" fill="${color}"/></g>`;
+  function scallop(r, n, depth) {
+    let s = '';
+    for (let i = 0; i <= n * 2; i++) { const a = (i / (n * 2)) * Math.PI * 2; const rr = i % 2 ? r : r - depth; s += (i ? 'L' : 'M') + (Math.cos(a) * rr).toFixed(2) + ' ' + (Math.sin(a) * rr).toFixed(2); }
+    return s + 'Z';
+  }
+  function stampSVG(kind, extra = '') {
+    const v = `<svg viewBox="-38 -38 76 76" aria-hidden="true">`;
+    if (kind === 'layover') return `${v}<circle r="31" fill="none" stroke="#8f8f99" stroke-width="1.5" stroke-dasharray="4 4"/><text y="4" text-anchor="middle" fill="#cfcfd6" font-family="Inter,sans-serif" font-size="10" font-weight="800" letter-spacing=".5">${extra}</text></svg>`;
+    if (kind === 0) return `${v}<circle r="31" fill="none" stroke="#8f8f99" stroke-width="1.6"/><circle r="26" fill="none" stroke="#5a5a63" stroke-width="1"/><g transform="translate(0 3)">${shipGlyph('#8f8f99', 1.3)}</g></svg>`;
+    if (kind === 1) return `${v}<circle r="31" fill="#2b1d4f" stroke="#9147ff" stroke-width="3.5"/><g transform="translate(0 3)">${shipGlyph('#bf94ff', 1.4)}</g></svg>`;
+    if (kind === 2) return `${v}<g transform="rotate(-5)"><rect x="-31" y="-31" width="62" height="62" rx="12" fill="#efeff1"/><rect x="-27" y="-27" width="54" height="54" rx="9" fill="#3a2770" stroke="#9147ff" stroke-width="2.5"/><g transform="translate(0 3)">${shipGlyph('#ffffff', 1.4)}</g></g></svg>`;
+    if (kind === 3) return `${v}<path d="${scallop(33, 16, 3)}" fill="#6b2fd6"/><circle r="24" fill="none" stroke="#bf94ff" stroke-width="1.2" stroke-dasharray="2 2.5"/><g transform="translate(0 3)">${shipGlyph('#f2eaff', 1.3)}</g></svg>`;
+    if (kind === 4 || kind === 'gold') {
+      const ink = kind === 'gold' ? '#8a6410' : '#3a2a63';
+      const fill = kind === 'gold' ? '#f3d27a' : '#e9e6f2';
+      let holes = '';
+      for (let i = -28; i <= 28; i += 7) holes += `<circle cx="${i}" cy="-24" r="2.4" fill="#18181b"/><circle cx="${i}" cy="24" r="2.4" fill="#18181b"/>`;
+      for (let i = -17; i <= 17; i += 7) holes += `<circle cx="-31" cy="${i}" r="2.4" fill="#18181b"/><circle cx="31" cy="${i}" r="2.4" fill="#18181b"/>`;
+      return `${v}<rect x="-31" y="-24" width="62" height="48" fill="${fill}"/>${holes}<rect x="-24" y="-17" width="48" height="34" fill="none" stroke="${ink}" stroke-width="1"/><g transform="translate(-6 4)">${shipGlyph(ink, 1)}</g><text x="15" y="-6" text-anchor="middle" fill="${ink}" font-family="Inter,sans-serif" font-size="7" font-weight="800">PB</text><text x="15" y="12" text-anchor="middle" fill="${ink}" font-family="Inter,sans-serif" font-size="5.5" font-weight="700">10.19</text></svg>`;
+    }
+  }
+
+  let ppTab = 'channel';
+  function renderPassport() {
+    const body = $('ppBody');
+    const cur = currentTripStamp();
+    if (ppTab === 'channel') {
+      const voyages = 6 + (S.outcome ? 1 : 0);
+      const dests = 4 + (S.outcome === 'arrived' ? 1 : 0);
+      const items = HISTORY.map((h) => ({ kind: h.lvl, name: LEVELS[h.lvl].name, date: h.date }));
+      if (cur) items.push(cur);
+      const nd = S.outcome === 'layover'
+        ? { t: `Finish the trip: Stream PB (from ${S.reached ? 'Stop ' + S.reached : 'the dock'})`, s: 'Set by [STREAMER] · next stream [DAY / TIME]' }
+        : S.outcome === 'arrived'
+          ? { t: 'Next voyage: destination to be announced', s: 'Set by [STREAMER] · next stream [DAY / TIME]' }
+          : { t: 'Current voyage: Stream PB', s: `In progress · ${fmt(TOTAL - S.elapsed)} left` };
+      body.innerHTML = `
+        <div class="pp-sum">${voyages} voyages · ${dests} destinations reached</div>
+        <div class="stampgrid">${items.map((it) => `<div class="stamp ${it.fresh ? 'fresh' : ''}">${it.fresh ? '<span class="new">NEW</span>' : ''}${stampSVG(it.kind, it.extra)}<b>${it.name}</b><small>${it.date}</small></div>`).join('')}</div>
+        <div class="howto"><div class="eyebrow">HOW STAMPS LEVEL UP</div>
+          <div class="ladder">${LEVELS.map((l, i) => `<span class="${cur && cur.kind === i ? 'me' : ''}">${l.name} <em>(${l.how})</em></span>${i < 4 ? '<i>→</i>' : ''}`).join('')}</div>
+          <div style="color:var(--muted);margin-top:6px">Arriving together lifts every stamp one level. A layover keeps your stamp and leaves the page open for the next trip.</div>
+        </div>
+        <div class="nextdest"><div class="eyebrow">${shipGlyph ? `<svg width="16" height="16" viewBox="-10 -13 20 20">${shipGlyph('#bf94ff', 1)}</svg>` : ''}NEXT DESTINATION</div>
+          <div><div class="t">${nd.t}</div><div class="s">${nd.s}</div></div>
+          <button class="btn btn-primary" data-ui="remind">${S.remind ? 'Reminder set ✓' : 'Remind me'}</button>
+        </div>`;
+    } else if (ppTab === 'all') {
+      body.innerHTML = `<div class="pp-sum">Stamps across every channel you've sailed with</div>
+        <div class="list">
+          <div>[STREAMER]<span>${HISTORY.length + (cur ? 1 : 0)} stamps</span></div>
+          <div>[OTHER CHANNEL A]<span>3 stamps</span></div>
+          <div>[OTHER CHANNEL B]<span>1 stamp</span></div>
+          <div>[OTHER CHANNEL C]<span>1 stamp · 1 layover</span></div>
+        </div>`;
+    } else {
+      body.innerHTML = S.outcome === 'arrived'
+        ? `<div class="pp-sum">1 postcard</div><div class="postcard" style="margin:0"><div class="frame"><span>AUTO-CAPTURED PEAK FRAME</span></div><div class="pc-body"><div class="pc-top"><b>Postcard from Stream PB</b><span class="pill">${S.firstClass ? 'TIER 2+' : LEVELS[S.myLevel].name.toUpperCase()}</span></div><div class="pc-meta">Oct 19 · 4 of 4 stops · ${num(S.aboard)} aboard</div><div class="sig">[STREAMER SIGNATURE / VOICE LINE]</div></div></div>`
+        : `<div class="empty">No postcards yet.<br>Every passenger gets one when a voyage reaches its destination.</div>`;
+    }
+  }
+  function currentTripStamp() {
+    if (!S.stampEarned) return null;
+    if (S.outcome === 'layover') return { kind: 'layover', extra: S.reached ? `STOP ${S.reached}` : 'DOCK', name: 'Layover', date: 'Unfinished', fresh: true };
+    if (S.outcome === 'arrived') {
+      const gold = S.prevLevel === 4;
+      return { kind: gold ? 'gold' : S.myLevel, name: gold ? 'Gold Postcard' : LEVELS[S.myLevel].name, date: 'Oct 19', fresh: true };
+    }
+    return { kind: S.myLevel, name: LEVELS[S.myLevel].name, date: 'Sailing now', fresh: true };
+  }
+  function openPassport() {
+    closeSheet(); tray.hidden = true;
+    renderPassport();
+    $('passport').classList.add('open');
+    $('passport').setAttribute('aria-hidden', 'false');
+  }
+  function closePassport() { $('passport').classList.remove('open'); $('passport').setAttribute('aria-hidden', 'true'); }
+
+  // ---------- Main loop ----------
+  let last = performance.now();
+  function tick(t) {
+    const real = Math.min(0.25, (t - last) / 1000);
+    last = t;
+    const dt = real * S.speed;
+    if (!S.paused && !S.outcome) {
+      S.elapsed += dt;
+      S.stay += dt;
+      const ph = phase();
+      if (S.elapsed >= S.nextEvt && ph !== 'boarding') {
+        community();
+        S.nextEvt += rand(2, 3.6) / (ph === 'lastcall' ? 1.5 : 1);
+      }
+      if (S.elapsed >= S.nextMsg) {
+        chatMsg(pick(USERS), pick(CHAT[ph]));
+        S.nextMsg += rand(1.1, 2.6);
+      }
+      if (Math.random() < dt * 0.6) { S.viewers += Math.round(rand(-6, 14)); if (ph === 'boarding' && Math.random() < 0.5) S.aboard += 1; }
+      if (!S.stampEarned && S.stay >= STAY) earnStamp();
+      if (S.elapsed >= TOTAL) { S.elapsed = TOTAL; layover(); }
+    } else if (!S.paused && S.outcome && S.elapsed >= S.nextMsg && S.postMsgs < 6) {
+      chatMsg(pick(USERS), pick(CHAT[S.outcome]));
+      S.nextMsg = S.elapsed + 1; S.postMsgs++;
+    }
+    if (S.outcome) S.elapsed += 0; // clock frozen
+    if (S.outcome && !S.paused) S.nextMsg -= real; // let post-voyage chat trickle in
+
+    const target = S.outcome === 'layover' ? S.anchorPos : S.p;
+    S.disp += (target - S.disp) * Math.min(1, real * 2.4);
+    if (Math.abs(target - S.disp) < 0.0004) S.disp = target;
+    for (let i = S.reached; i < 4; i++) { if (S.disp >= STOPS[i] - 0.0005 && S.outcome !== 'layover') reachStop(i); else break; }
+    if (!S.outcome && S.p >= DEST && S.disp >= DEST - 0.002) arrive();
+
+    drawShip();
+    renderCard();
+    updateLive();
+    requestAnimationFrame(tick);
+  }
+
+  // ---------- Jumps (debug) ----------
+  function seedChat(ph, n = 6) {
+    msgs.innerHTML = '';
+    const pool = CHAT[ph];
+    for (let i = 0; i < n; i++) chatMsg(USERS[i % USERS.length], pool[i % pool.length], false);
+  }
+  function jump(state) {
+    const keepLevel = S.myLevel, keepFirst = S.firstClass, speed = S.speed;
+    freshState();
+    S.speed = speed; S.myLevel = keepLevel; S.firstClass = keepFirst;
+    closeSheet(); closePassport(); tray.hidden = true;
+    const setAt = (elapsed, stay, p) => { S.elapsed = elapsed; S.stay = stay; S.p = p; S.disp = p; S.nextEvt = Math.max(BOARD + 1, elapsed + 1); S.nextMsg = elapsed + 0.5; };
+    switch (state) {
+      case 'boarding': setAt(2, 12, 0); S.myLevel = 0; S.firstClass = false; seedChat('boarding', 4);
+        evt('jordan_23 gifted 5 tickets · 5 new passengers boarded', '', false); chatMsg(USERS[2], "first time here, what's the boat?", false); chatMsg(USERS[3], '@dev.0 stay 30s, you get a stamp', false); break;
+      case 'transit': setAt(68, 68, 0.30); S.aboard = 312; S.gifted = 23; S.viewers = 5206; seedChat('transit', 3);
+        evt('maya_w boarded as a passenger <span class="dim">· stamp earned</span>', '', false);
+        evt('dev.0 punched 100 Bits <em>· ship +4%</em>', '', false);
+        evt('jordan_23 bought 5 tickets for new riders <em>· Gifter\'s Seal</em>', 'gift', false); break;
+      case 'lastcall': setAt(TOTAL - 47, 120, 0.82); S.aboard = 398; S.gifted = 41; S.viewers = 5940; seedChat('lastcall', 3);
+        evt('ari_m bought 10 tickets for new riders', 'gift', false); chatMsg(USERS[2], 'just cheered my first bits', false); chatMsg(USERS[4], "don't let it anchor again", false); break;
+      case 'arrival': setAt(TOTAL - 21, 159, DEST); S.aboard = 418; S.gifted = 52; S.viewers = 6122; S.peakAt = 141; seedChat('lastcall', 4); break;
+      case 'layover': case 'passport': setAt(TOTAL, 180, 0.66); S.aboard = 371; S.gifted = 30; S.viewers = 4377; seedChat('transit', 4); break;
+    }
+    for (let i = 0; i < 4; i++) if (S.disp >= STOPS[i]) reachStop(i, true);
+    if (S.stay >= STAY) earnStamp(true);
+    S.postMsgs = 99;
+    if (state === 'arrival') arrive(true);
+    if (state === 'layover' || state === 'passport') { layover(true); S.disp = S.anchorPos; evt('<b>[STREAMER]</b>: we finish this trip next stream, same destination', 'streamer', false); chatMsg(USERS[0], 'so close', false); chatMsg(USERS[2], 'wait I still got a stamp?', false); }
+    if (state === 'passport') openPassport();
+    S.phaseKey = null;
+    syncDebug();
+  }
+  function restart() {
+    const speed = S.speed;
+    freshState(); S.speed = speed; S.postMsgs = 0;
+    closeSheet(); closePassport(); tray.hidden = true;
+    msgs.innerHTML = '';
+    chatMsg(USERS[0], "we're actually doing it lol", false);
+    chatMsg(USERS[1], 'all aboard', false);
+    syncDebug();
+  }
+
+  // ---------- Wiring ----------
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-act]');
+    if (a) return doAction(a.dataset.act);
+    const u = e.target.closest('[data-ui]');
+    if (!u) return;
+    const k = u.dataset.ui;
+    if (k === 'ride') { S.rodeAlong = true; toast('Riding along · stamp still counts'); }
+    if (k === 'punch') openTray();
+    if (k === 'passport') openPassport();
+    if (k === 'postcard') openSheet();
+    if (k === 'notify') { S.notify = !S.notify; S.phaseKey = null; toast(S.notify ? 'We’ll notify you when the next trip departs' : 'Notification off'); }
+    if (k === 'remind') { S.remind = !S.remind; renderPassport(); toast(S.remind ? 'Reminder set for next stream' : 'Reminder removed'); }
+  });
+  function openTray() {
+    const ph = phase();
+    if (ph === 'arrived' || ph === 'layover') { toast('This voyage has ended'); return; }
+    tray.innerHTML = `<div class="eyebrow"><span>FUEL THE VOYAGE</span><span style="color:var(--accent-ink)">${Math.ceil((DEST - S.p) / DEST * 100)}% to go</span></div>
+      <div class="btns three">${actionsHTML()}</div><div class="note">Prototype: nothing is charged. Each option moves the ship and levels your stamp.</div>`;
+    tray.hidden = false;
+  }
+  $('shipBtn').addEventListener('click', (e) => { e.stopPropagation(); tray.hidden ? openTray() : (tray.hidden = true); });
+  document.addEventListener('pointerdown', (e) => { if (!tray.hidden && !e.target.closest('#tray, #shipBtn, [data-ui="punch"]')) tray.hidden = true; });
+  $('follow').addEventListener('click', (e) => { const b = e.currentTarget; const on = b.classList.toggle('on'); b.textContent = on ? 'Following' : 'Follow'; });
+  $('chatForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = $('chatInput').value.trim();
+    if (!v) return;
+    addLine(`<b style="color:var(--accent-ink)">you</b>: ${esc(v)}`, 'msg');
+    msgs.scrollTop = msgs.scrollHeight;
+    $('chatInput').value = '';
+  });
+  $('sheetBack').addEventListener('click', closeSheet);
+  $('scrim').addEventListener('click', closeSheet);
+  $('sheetPassport').addEventListener('click', openPassport);
+  $('ppBack').addEventListener('click', closePassport);
+  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+    ppTab = b.dataset.tab;
+    document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-selected', x === b));
+    renderPassport();
+  }));
+
+  // Debug panel
+  const dbg = $('debug');
+  const toggleDebug = (force) => { dbg.hidden = force === undefined ? !dbg.hidden : !force; syncDebug(); };
+  document.addEventListener('keydown', (e) => {
+    if (e.target.matches('input, select, textarea')) return;
+    if (e.key === 'd' || e.key === 'D') toggleDebug();
+    if (e.key === 'Escape') { tray.hidden = true; }
+  });
+  let taps = [];
+  $('chatHead').addEventListener('click', () => { const now = Date.now(); taps = taps.filter((t) => now - t < 600); taps.push(now); if (taps.length >= 3) { taps = []; toggleDebug(); } });
+  $('dbgClose').addEventListener('click', () => toggleDebug(false));
+  dbg.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => jump(b.dataset.jump)));
+  dbg.querySelectorAll('[data-speed]').forEach((b) => b.addEventListener('click', () => { S.speed = +b.dataset.speed; syncDebug(); }));
+  $('dbgPause').addEventListener('click', () => { S.paused = !S.paused; syncDebug(); });
+  $('dbgProg').addEventListener('input', (e) => {
+    if (S.outcome) return;
+    S.p = Math.min(DEST, +e.target.value / 100);
+    if (S.p < S.disp) { S.disp = S.p; S.reached = STOPS.filter((s) => s <= S.p).length; }
+    $('dbgProgVal').textContent = e.target.value + '%';
+  });
+  const sel = $('dbgLevel');
+  sel.innerHTML = LEVELS.map((l, i) => `<option value="${i}">${l.name}</option>`).join('');
+  sel.addEventListener('change', () => { S.myLevel = +sel.value; S.firstClass = S.myLevel === 4; S.phaseKey = null; });
+  $('dbgStamp').addEventListener('click', () => { if (!S.stampEarned) { S.stay = Math.max(S.stay, STAY); earnStamp(); } });
+  $('dbgRestart').addEventListener('click', restart);
+  $('dbgSurge').addEventListener('click', () => { if (!S.outcome) { push(0.10); evt('<em>Community surge</em> · ship +10%', 'gift'); } });
+  function syncDebug() {
+    dbg.querySelectorAll('[data-speed]').forEach((b) => b.classList.toggle('on', +b.dataset.speed === S.speed));
+    $('dbgPause').textContent = S.paused ? 'Resume' : 'Pause';
+    $('dbgPause').classList.toggle('on', S.paused);
+    sel.value = S.myLevel;
+  }
+  if (location.hash === '#debug') toggleDebug(true);
+
+  restart();
+  requestAnimationFrame((t) => { last = t; tick(t); });
+})();
+</script>

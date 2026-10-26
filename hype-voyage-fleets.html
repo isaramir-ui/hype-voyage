@@ -1,0 +1,798 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hype Voyage Fleets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: 390px phone column. Stream view with a fleet card in chat; the Fleet hub (season, our fleet, fleet chest) slides in from the right; Raise a flag (streamer setup) slides up. Dark-only by design (Twitch mobile). */
+:root {
+  --bg: #0e0e10;
+  --frame: #050507;
+  --surface: #18181b;
+  --surface-2: #1f1f23;
+  --surface-3: #26262c;
+  --line: #2f2f35;
+  --text: #efeff1;
+  --muted: #adadb8;
+  --faint: #6e6e78;
+  --accent: #9147ff;
+  --accent-hover: #772ce8;
+  --accent-ink: #bf94ff;
+  --accent-deep: #2b1d4f;
+  --live: #eb0400;
+  --danger: #e91916;
+  --gold: #e0b44c;
+  --win: #4fd18b;
+  --paper: #e9e6f2;
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--frame); color: var(--text); font-family: var(--font); font-size: 14px; display: grid; place-items: center; overflow: hidden; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+
+.app { position: relative; width: 100%; max-width: 390px; height: 100%; max-height: 844px; background: var(--bg); display: flex; flex-direction: column; overflow: hidden; }
+@media (min-width: 440px) and (min-height: 700px) {
+  .app { border-radius: 28px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+}
+
+/* Player */
+.player { position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; flex: none; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(120% 90% at 30% 20%, #2a2a33 0%, transparent 60%), radial-gradient(80% 80% at 80% 90%, #1d1a26 0%, transparent 60%), #17171c;
+  font-size: 11px; font-weight: 700; letter-spacing: .14em; color: var(--faint); }
+.chip { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; padding: 4px 9px; border-radius: 4px; background: rgba(14,14,16,.88); color: var(--text); }
+.pflag { position: absolute; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 6px; background: rgba(14,14,16,.8); padding: 4px 8px 4px 4px; border-radius: 4px; font-size: 10.5px; letter-spacing: .04em; color: var(--text); }
+.pflag svg { width: 24px; height: 16px; }
+
+/* Channel */
+.channel { display: flex; align-items: center; gap: 10px; padding: 10px 16px; flex: none; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: #3a3a44; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--live); flex: none; position: relative; }
+.avatar svg { position: absolute; right: -6px; bottom: -4px; width: 20px; height: 14px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+.channel .who { flex: 1; min-width: 0; }
+.channel .name { font-weight: 700; font-size: 14px; }
+.channel .title { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.channel .title span { color: var(--accent-ink); }
+.viewers { font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 5px; }
+.viewers::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--live); }
+.btn { border-radius: 6px; font-weight: 600; font-size: 13px; padding: 9px 14px; transition: background .15s, transform .1s; }
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-ghost { background: var(--surface-3); }
+.btn-ghost:hover { background: #33333b; }
+.follow.on { background: var(--surface-3); }
+
+/* Chat */
+.chat { flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.chat-head { text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--muted); padding: 10px 0; border-bottom: 1px solid var(--line); user-select: none; }
+.phase-slot { padding: 10px 12px 0; flex: none; }
+.messages { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 6px; scrollbar-width: thin; }
+.msg { font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.msg b { font-weight: 700; }
+.evt { font-size: 12.5px; line-height: 1.4; background: var(--surface-2); border-radius: 6px; padding: 8px 10px; }
+.evt em { font-style: normal; color: var(--accent-ink); font-weight: 600; }
+.evt.mine { border: 1px solid var(--accent); }
+.tag { display: inline-block; font-size: 9px; font-weight: 800; letter-spacing: .05em; padding: 2px 5px; border-radius: 3px; background: var(--paper); color: #111; margin-right: 6px; vertical-align: 1px; }
+.msg-enter { animation: msgin .25s ease-out; }
+@keyframes msgin { from { opacity: 0; transform: translateY(4px); } }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.fleet-top { display: flex; align-items: center; gap: 10px; }
+.fleet-top svg { width: 36px; height: 24px; flex: none; }
+.eyebrow { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; color: var(--muted); }
+.eyebrow.ink { color: var(--accent-ink); }
+.ttl { font-size: 14.5px; font-weight: 700; text-wrap: balance; }
+.sub { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.sub b { color: var(--text); }
+.row-line { display: flex; align-items: center; gap: 8px; background: var(--bg); border-radius: 8px; padding: 9px 10px; font-size: 12.5px; }
+.row-line .grow { flex: 1; min-width: 0; }
+.row-line .t { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-line .s { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.row-line svg.fl { width: 18px; height: 12px; flex: none; }
+.pill { font-size: 9.5px; font-weight: 800; letter-spacing: .05em; padding: 3px 6px; border-radius: 4px; background: var(--surface-3); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pill.live { background: var(--live); color: #fff; }
+.pill.tonight { background: var(--accent-deep); color: var(--accent-ink); }
+.pill.win { background: rgba(79,209,139,.15); color: var(--win); }
+.pill.loss { background: rgba(233,25,22,.15); color: #ff8a8a; }
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.smallbtn { background: var(--accent); color: #fff; font-size: 11.5px; font-weight: 700; padding: 6px 9px; border-radius: 5px; white-space: nowrap; }
+.smallbtn:hover { background: var(--accent-hover); }
+.duelbar { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 5px; }
+.duelbar i { height: 3px; border-radius: 2px; background: var(--surface-3); position: relative; overflow: hidden; display: block; }
+.duelbar i b { position: absolute; inset: 0 auto 0 0; background: var(--accent); transition: width .3s; }
+.duelbar i:last-child b { left: auto; right: 0; background: var(--rv, #ff7a45); }
+
+.inputbar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); flex: none; }
+.shipbtn { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; flex: none; }
+.field { flex: 1; min-width: 0; display: flex; align-items: center; background: var(--surface-2); border-radius: 8px; padding: 0 10px; height: 40px; }
+.field input { flex: 1; min-width: 0; background: none; border: 0; color: var(--text); font: inherit; font-size: 13.5px; outline: none; }
+.field input::placeholder { color: var(--faint); }
+.toast { position: absolute; left: 50%; bottom: 74px; transform: translate(-50%, 8px); opacity: 0; background: var(--paper); color: #111; font-size: 12.5px; font-weight: 600; padding: 8px 12px; border-radius: 8px; white-space: nowrap; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 60; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Overlays */
+.overlay { position: absolute; inset: 0; background: var(--bg); z-index: 30; display: flex; flex-direction: column; transition: transform .38s cubic-bezier(.2,.9,.25,1); }
+.overlay.right { transform: translateX(100%); }
+.overlay.up { transform: translateY(100%); z-index: 40; }
+.overlay.open { transform: none; }
+.o-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 10px; padding-top: max(12px, env(safe-area-inset-top, 0px)); }
+.o-head h1 { font-size: 16px; font-weight: 800; margin: 0; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.o-head svg.fl { width: 30px; height: 20px; flex: none; }
+.back { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 6px; flex: none; }
+.back:hover { background: var(--surface-2); }
+.role { font-size: 10px; font-weight: 800; letter-spacing: .06em; color: var(--accent-ink); background: var(--accent-deep); padding: 4px 7px; border-radius: 4px; }
+.tabs { display: flex; gap: 20px; padding: 0 16px; border-bottom: 1px solid var(--line); flex: none; }
+.tabs button { padding: 10px 0; font-size: 13.5px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; }
+.tabs button[aria-selected="true"] { color: var(--text); border-color: var(--accent); }
+.o-body { flex: 1; overflow-y: auto; padding: 14px 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+.o-foot { padding: 12px 16px max(14px, env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; flex: none; }
+.o-foot .btn { width: 100%; padding: 12px; font-size: 14px; }
+.o-foot small { text-align: center; color: var(--faint); font-size: 11.5px; }
+
+.seg { display: flex; background: var(--surface-2); border-radius: 8px; padding: 3px; }
+.seg button { flex: 1; padding: 7px; border-radius: 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--surface-3); color: var(--text); }
+.formatnote { font-size: 11.5px; color: var(--faint); margin-top: -6px; }
+
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.day { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; border-radius: 6px; background: var(--surface); font-size: 10px; color: var(--faint); font-weight: 700; letter-spacing: .04em; }
+.day b { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.day.done b { color: var(--text); }
+.day.today { background: var(--accent-deep); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent); }
+.day.today b { color: #fff; }
+.day .rd { font-size: 8.5px; letter-spacing: .02em; font-weight: 600; text-transform: uppercase; white-space: nowrap; }
+
+.sec { display: flex; flex-direction: column; gap: 8px; }
+.sec-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sec-h h2 { font-size: 13px; font-weight: 800; margin: 0; letter-spacing: .02em; }
+.sec-h span { font-size: 11.5px; color: var(--muted); }
+
+table.stand { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 10px; overflow: hidden; font-variant-numeric: tabular-nums; }
+.stand th { font-size: 10px; font-weight: 700; letter-spacing: .06em; color: var(--faint); text-align: right; padding: 8px 10px 6px; }
+.stand th:nth-child(2) { text-align: left; }
+.stand td { padding: 9px 10px; border-top: 1px solid var(--line); font-size: 13px; text-align: right; }
+.stand td.f { text-align: left; }
+.stand td.f div { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.stand td.f svg { width: 21px; height: 14px; flex: none; }
+.stand td.rk { color: var(--muted); font-weight: 700; width: 24px; text-align: left; }
+.stand td.pts { font-weight: 800; }
+.stand tr.ours td { background: rgba(145,71,255,.09); }
+.trend { font-size: 10px; margin-left: 4px; }
+.trend.up { color: var(--win); }
+.trend.down { color: #ff8a8a; }
+
+.matches { display: flex; flex-direction: column; gap: 6px; }
+.match { background: var(--surface); border-radius: 8px; padding: 8px 10px; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
+.match.ours { box-shadow: inset 0 0 0 1px var(--accent); }
+.match .sides { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.match .sd { display: flex; align-items: center; gap: 7px; font-size: 12.5px; min-width: 0; }
+.match .sd span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.match .sd svg { width: 18px; height: 12px; flex: none; }
+.match .sd.w { font-weight: 700; }
+.match .sd.l { color: var(--faint); }
+.match .sd.l svg { opacity: .45; }
+.match .meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.match .meta small { font-size: 10.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.rules { background: var(--surface); border-radius: 10px; padding: 12px 14px; font-size: 12.5px; line-height: 1.5; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+.rules b { color: var(--text); }
+
+.afloat { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.afl { background: var(--surface); border-radius: 8px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; }
+.afl.ours { box-shadow: inset 0 0 0 1px var(--accent); }
+.afl .h { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; min-width: 0; }
+.afl .h span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.afl .h svg { width: 18px; height: 12px; flex: none; }
+.afl .ships { display: flex; gap: 4px; align-items: flex-end; }
+.afl .ships svg { width: 22px; height: 18px; }
+.afl .ships svg.sunk { opacity: .35; transform: rotate(18deg) translateY(3px); }
+.afl small { font-size: 11px; color: var(--muted); }
+
+/* Our fleet */
+.banner { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 12px 14px; background: radial-gradient(90% 100% at 50% 0%, var(--accent-deep), var(--surface) 75%); border-radius: 12px; text-align: center; }
+.banner svg.big { width: 120px; height: 80px; animation: wave 3s ease-in-out infinite; transform-origin: 0 50%; }
+@keyframes wave { 0%,100% { transform: skewY(0deg) scaleX(1); } 50% { transform: skewY(-3deg) scaleX(.97); } }
+.banner h2 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.01em; }
+.banner p { margin: 0; font-size: 12.5px; color: var(--muted); }
+.crews { display: flex; flex-direction: column; gap: 6px; }
+.crew { display: flex; align-items: center; gap: 10px; background: var(--surface); border-radius: 8px; padding: 9px 10px; }
+.crew .av { width: 32px; height: 32px; border-radius: 50%; background: #3a3a44; flex: none; position: relative; }
+.crew .av.live { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--live); }
+.crew .tx { flex: 1; min-width: 0; }
+.crew .tx b { font-size: 13px; display: block; }
+.crew .tx small { font-size: 11.5px; color: var(--muted); }
+.crew.sunk .tx b { color: var(--muted); }
+.ensign { background: var(--surface); border-radius: 10px; padding: 12px; display: flex; gap: 12px; align-items: center; }
+.ensign svg.st { width: 54px; height: 54px; flex: none; }
+.dots { display: flex; gap: 5px; margin-top: 6px; }
+.dots i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--faint); display: block; }
+.dots i.on { background: var(--accent); border-color: var(--accent); }
+.dots i.today { border-color: var(--accent-ink); border-style: dashed; }
+
+/* Fleet chest */
+.chesthero { display: flex; gap: 14px; align-items: center; background: radial-gradient(100% 120% at 0% 0%, #3a2c0a, var(--surface) 70%); border-radius: 12px; padding: 14px; }
+.chesthero svg { width: 80px; height: 65px; flex: none; }
+.chesthero .n { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--gold); }
+.loot { display: flex; flex-direction: column; gap: 6px; }
+.lootrow { display: flex; gap: 10px; align-items: center; background: var(--surface); border-radius: 8px; padding: 9px 10px; font-size: 13px; }
+.lootrow svg.ic { width: 18px; height: 18px; flex: none; color: var(--gold); }
+.lootrow small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 1px; }
+.lootrow .grow { flex: 1; min-width: 0; }
+.lootrow svg.fl { width: 18px; height: 12px; flex: none; }
+
+/* Raise a flag */
+.flagstage { height: 150px; border-radius: 12px; display: grid; place-items: center; background: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 2px, transparent 2px 9px), radial-gradient(120% 90% at 50% 120%, #2b1d4f 0%, #141320 70%); }
+.flagstage .pole { display: flex; align-items: flex-start; }
+.flagstage .pole i { width: 3px; height: 116px; background: #cfcfd6; border-radius: 2px; display: block; }
+.flagstage svg { width: 132px; height: 88px; animation: wave 3s ease-in-out infinite; transform-origin: 0 50%; }
+.opt { display: flex; flex-direction: column; gap: 8px; }
+.opt > label { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--muted); }
+.opt .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt input[type=text] { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; color: var(--text); font: inherit; padding: 9px 10px; }
+.sw { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--line); }
+.sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent-ink); border-color: transparent; }
+.chipbtn { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.chipbtn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-deep); }
+.chipbtn svg { width: 24px; height: 16px; }
+.chipbtn svg.em { width: 16px; height: 16px; }
+.invite { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; text-align: left; }
+.invite[aria-pressed="true"] { border-color: var(--accent); background: #1c1626; }
+.invite .av { width: 32px; height: 32px; border-radius: 50%; background: #3a3a44; flex: none; }
+.invite .tx { flex: 1; min-width: 0; }
+.invite .tx b { display: block; font-size: 13px; }
+.invite .tx small { font-size: 11.5px; color: var(--muted); }
+.check { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--faint); flex: none; display: grid; place-items: center; }
+[aria-pressed="true"] > .check { background: var(--accent); border-color: var(--accent); }
+[aria-pressed="true"] > .check::after { content: ""; width: 8px; height: 4px; border: solid #fff; border-width: 0 0 2px 2px; transform: translate(0, -1px) rotate(-45deg); }
+
+/* Debug */
+.debug { position: fixed; top: 12px; right: 12px; width: 270px; max-width: calc(100vw - 24px); background: rgba(24,24,27,.97); border: 1px solid #45454f; border-radius: 10px; padding: 12px; z-index: 100; font-size: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
+.debug header { display: flex; justify-content: space-between; align-items: center; font-weight: 800; letter-spacing: .04em; font-size: 11px; color: var(--accent-ink); }
+.debug .grp { display: flex; flex-direction: column; gap: 6px; }
+.debug label { color: var(--muted); font-size: 11px; font-weight: 600; }
+.debug .bs { display: flex; flex-wrap: wrap; gap: 4px; }
+.debug .bs button { background: var(--surface-3); padding: 5px 8px; border-radius: 5px; font-size: 11.5px; font-weight: 600; }
+.debug .bs button:hover { background: #3a3a44; }
+.debug .bs button.on { background: var(--accent); }
+.debug .hint { color: var(--faint); font-size: 10.5px; line-height: 1.4; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+</style>
+
+<div class="app" id="app">
+  <div class="player">LIVE STREAM
+    <div class="chip" id="chip"></div>
+    <div class="pflag" id="pflag"></div>
+  </div>
+  <div class="channel">
+    <div class="avatar" id="avatarFlag"></div>
+    <div class="who"><div class="name">[STREAMER]</div><div class="title">[Stream title] · <span id="titleFleet"></span></div></div>
+    <div class="viewers">5,480</div>
+    <button class="btn btn-primary follow" id="follow">Follow</button>
+  </div>
+  <section class="chat">
+    <div class="chat-head" id="chatHead">STREAM CHAT</div>
+    <div class="phase-slot" id="slot"></div>
+    <div class="messages" id="messages" aria-live="polite"></div>
+    <div class="inputbar">
+      <button class="shipbtn" aria-label="Fleet actions" data-ui="hub">
+        <svg width="20" height="20" viewBox="-10 -15 20 20" aria-hidden="true"><line x1="0" y1="-14" x2="0" y2="-1" stroke="#fff" stroke-width="1.4"/><path d="M1 -14 L1 -3 L8.5 -3 Z" fill="#fff"/><path d="M-1 -11 L-1 -3 L-6 -3 Z" fill="#fff" opacity=".7"/><path d="M-9 -1.5 L9 -1.5 L6 3.5 L-6 3.5 Z" fill="#fff"/></svg>
+      </button>
+      <form class="field" id="chatForm"><input id="chatInput" type="text" placeholder="Send a message" autocomplete="off" aria-label="Send a message"></form>
+    </div>
+  </section>
+  <div class="toast" id="toast"></div>
+
+  <!-- Fleet hub -->
+  <div class="overlay right" id="hub" aria-hidden="true">
+    <div class="o-head">
+      <button class="back" data-ui="closeHub" aria-label="Back to stream"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3 5 9l6 6"/></svg></button>
+      <span id="hubFlag"></span><h1 id="hubTitle"></h1>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="season" aria-selected="true">Season</button>
+      <button role="tab" data-tab="fleet" aria-selected="false">Our fleet</button>
+      <button role="tab" data-tab="chest" aria-selected="false">Fleet chest</button>
+    </div>
+    <div class="o-body" id="hubBody"></div>
+  </div>
+
+  <!-- Raise a flag (streamer) -->
+  <div class="overlay up" id="raise" aria-hidden="true">
+    <div class="o-head"><button class="back" data-ui="closeRaise" aria-label="Close"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l10 10M14 4 4 14"/></svg></button><h1>Raise a flag</h1><span class="role">STREAMER VIEW</span></div>
+    <div class="o-body" id="raiseBody"></div>
+    <div class="o-foot"><button class="btn btn-primary" id="hoist">Hoist flag &amp; send invites</button><small id="raiseNote"></small></div>
+  </div>
+</div>
+
+<div class="debug" id="debug" hidden>
+  <header><span>FLEETS · DEBUG</span><button id="dbgClose" aria-label="Close debug">✕</button></header>
+  <div class="grp"><label>Season day</label><div class="bs" id="dbgDays"></div></div>
+  <div class="grp"><label>Format</label><div class="bs"><button data-fmt="league">League</button><button data-fmt="elim">Elimination</button></div></div>
+  <div class="grp"><label>Jump to screen</label>
+    <div class="bs">
+      <button data-go="stream">Stream</button><button data-go="season">Season</button><button data-go="fleet">Our fleet</button><button data-go="chest">Fleet chest</button><button data-go="raise">Raise a flag</button>
+    </div>
+  </div>
+  <div class="hint">Press D to toggle, or triple-tap STREAM CHAT. Results are seeded, so each day looks the same every time you return to it.</div>
+</div>
+
+<script>
+(() => {
+  // ---------- Data ----------
+  const SEASON = 7;
+  const FLEETS = [
+    { id: 'violet', name: 'The Violet Armada', short: 'Violet', rv: '#9147ff', flag: { c1: '#9147ff', c2: '#2b1d4f', pattern: 'split', emblem: 'star' }, crews: ['[STREAMER]', '[ALLY 1]', '[ALLY 2]', '[ALLY 3]'] },
+    { id: 'crimson', name: 'Crimson Tide', short: 'Crimson', rv: '#e5484d', flag: { c1: '#e5484d', c2: '#2a1214', pattern: 'border', emblem: 'bolt' }, crews: ['[CRIMSON 1]', '[CRIMSON 2]', '[CRIMSON 3]', '[CRIMSON 4]'] },
+    { id: 'gilded', name: 'Gilded Reef', short: 'Gilded', rv: '#e0b44c', flag: { c1: '#e0b44c', c2: '#3a2a0a', pattern: 'cross', emblem: 'crown' }, crews: ['[REEF 1]', '[REEF 2]', '[REEF 3]', '[REEF 4]'] },
+    { id: 'tide', name: 'Tidewatch', short: 'Tidewatch', rv: '#59c3ff', flag: { c1: '#59c3ff', c2: '#0f2a3d', pattern: 'solid', emblem: 'anchor' }, crews: ['[TIDE 1]', '[TIDE 2]', '[TIDE 3]', '[TIDE 4]'] },
+  ];
+  const ME = 0; // crew index of [STREAMER]
+  const crewName = (c) => FLEETS[Math.floor(c / 4)].crews[c % 4];
+  const fleetOf = (c) => Math.floor(c / 4);
+  const TIMES = ['2:00 PM', '3:30 PM', '5:00 PM', '6:00 PM', '7:00 PM', '8:00 PM', '9:00 PM', '10:00 PM'];
+  const USERS = [['nova_k', '#ff7f50'], ['pixel_tess', '#3d9bff'], ['dev.0', '#4fd18b'], ['kel_r', '#e6b422'], ['jun0', '#ff6fb5'], ['maya_w', '#a77bff']];
+  const CHAT = ['ARMADA', 'we need this one for the standings', 'allies hold the line', 'go help [ALLY 1] they are racing', 'violet flag on top', 'day streak for the ensign stamp', 'fleet chest is getting heavy', 'crimson is cooked'];
+
+  const S = { day: 3, format: 'league', tab: 'season', round: null, ally: { me: 0.58, rv: 0.61, done: false }, allyFire: 0 };
+  const flagDraft = { name: 'The Violet Armada', c1: '#9147ff', c2: '#2b1d4f', pattern: 'split', emblem: 'star', invites: new Set([0, 1, 2]), format: 'league', length: 7 };
+
+  // seeded RNG so a day always shows the same results
+  function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+  // ---------- Art ----------
+  function emblemPath(e, fill) {
+    if (e === 'star') { let p = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 1.9 : 4.4; p += `${(Math.cos(a) * r).toFixed(2)},${(Math.sin(a) * r).toFixed(2)} `; } return `<polygon points="${p}" fill="${fill}"/>`; }
+    if (e === 'crown') return `<path d="M-4.5 3 L-4.5 -2.4 L-2.2 0 L0 -3.6 L2.2 0 L4.5 -2.4 L4.5 3 Z" fill="${fill}"/>`;
+    if (e === 'bolt') return `<path d="M1.5 -4.6 L-3.2 0.6 L-0.3 0.6 L-1.5 4.6 L3.2 -0.6 L0.3 -0.6 Z" fill="${fill}"/>`;
+    if (e === 'heart') return `<path d="M0 3.6 C-5.4 0 -4.7 -4.3 -2.2 -4 C-0.9 -3.8 0 -2.5 0 -2 C0 -2.5 0.9 -3.8 2.2 -4 C4.7 -4.3 5.4 0 0 3.6 Z" fill="${fill}"/>`;
+    if (e === 'anchor') return `<g fill="none" stroke="${fill}" stroke-width="1.3" stroke-linecap="round"><circle cy="-3.4" r="1.2"/><path d="M0 -2.2 V4 M-3.6 1.4 Q0 5.6 3.6 1.4 M-2 -0.6 H2"/></g>`;
+    return '';
+  }
+  function flagSVG(f, cls = '') {
+    return `<svg class="${cls}" viewBox="0 0 30 20" aria-hidden="true">${flagInner(f)}</svg>`;
+  }
+  function flagInner(f) {
+    const { c1, c2, pattern, emblem } = f;
+    let field = `<rect width="30" height="20" fill="${c1}"/>`;
+    if (pattern === 'split') field += `<path d="M0 0 L30 0 L0 20Z" fill="${c2}" opacity=".55"/>`;
+    if (pattern === 'border') field += `<rect x="1.5" y="1.5" width="27" height="17" fill="none" stroke="${c2}" stroke-width="3"/>`;
+    if (pattern === 'cross') field += `<rect x="9" width="4" height="20" fill="${c2}" opacity=".7"/><rect y="8" width="30" height="4" fill="${c2}" opacity=".7"/>`;
+    if (pattern === 'stripes') field += `<rect y="4" width="30" height="3" fill="${c2}" opacity=".7"/><rect y="13" width="30" height="3" fill="${c2}" opacity=".7"/>`;
+    if (emblem === 'none') return field;
+    const light = c1 === '#efeff1' && pattern !== 'cross';
+    if (pattern === 'cross') return `${field}<g transform="translate(11 10)"><circle r="5.4" fill="${c2}"/>${emblemPath(emblem, '#ffffff')}</g>`;
+    return `${field}<g transform="translate(15 10)">${emblemPath(emblem, light ? '#2b1d4f' : '#ffffff')}</g>`;
+  }
+  const fflag = (fi, cls) => flagSVG(FLEETS[fi].flag, cls);
+  function shipIcon(color, cls = '') {
+    return `<svg class="${cls}" viewBox="-11 -16 22 21" aria-hidden="true"><line x1="0" y1="-14" x2="0" y2="-1" stroke="#cfcfd6" stroke-width="1.1"/><path d="M0.8 -14 L0.8 -3 L8.5 -3 Z" fill="${color}"/><path d="M-0.8 -11 L-0.8 -3 L-6 -3 Z" fill="${color}" opacity=".7"/><path d="M-9 -1.5 L9 -1.5 L6 3.5 L-6 3.5 Z" fill="#efeff1"/></svg>`;
+  }
+  function icon(type) {
+    const p = {
+      sticker: '<path d="M3 3h10v6l-4 4H3z"/><path d="M13 9H9v4"/>',
+      emote: '<circle cx="8" cy="8" r="5.5"/><path d="M5.8 9.4c.6.8 1.3 1.1 2.2 1.1s1.6-.3 2.2-1.1"/>',
+      postcard: '<rect x="2" y="4" width="12" height="8" rx="1"/><rect x="9" y="5.6" width="3.4" height="2.8"/>',
+      sail: '<path d="M8 2v10"/><path d="M8.7 3l4.3 7H8.7z"/><path d="M3 12.5h10"/>',
+      shout: '<path d="M3 6.5v3h2l5 3v-9l-5 3z"/><path d="M12.3 6.3a2.3 2.3 0 0 1 0 3.4"/>',
+      flag: '<path d="M4 14V2"/><path d="M4 2.5h8l-2 3 2 3H4"/>',
+      trophy: '<path d="M5 2.5h6v4a3 3 0 0 1-6 0z"/><path d="M5 4H3a2 2 0 0 0 2 3M11 4h2a2 2 0 0 1-2 3M8 9.5V12M5.5 13.5h5"/>',
+    }[type];
+    return `<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  }
+  function chestSVG() {
+    return `<svg viewBox="0 0 64 52" aria-hidden="true"><ellipse cx="32" cy="18" rx="22" ry="8" fill="#ffd166" opacity=".35" style="filter:blur(4px)"/>
+      <rect x="6" y="22" width="52" height="26" rx="3" fill="#d9a93f"/><rect x="14" y="22" width="5" height="26" fill="#8c6514"/><rect x="45" y="22" width="5" height="26" fill="#8c6514"/><rect x="6" y="44" width="52" height="4" rx="1.5" fill="#8c6514"/>
+      <path d="M6 22 L6 15 Q32 3 58 15 L58 22 Z" fill="#d9a93f" stroke="#8c6514"/><rect x="28" y="18" width="8" height="10" rx="1.5" fill="#8c6514"/></svg>`;
+  }
+
+  // ---------- League ----------
+  const MATCHINGS = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
+  function leagueDay(d) {
+    const m = MATCHINGS[(d - 1) % 3], shift = Math.floor((d - 1) / 3);
+    const races = [];
+    m.forEach(([a, b]) => { for (let i = 0; i < 4; i++) races.push({ a: a * 4 + i, b: b * 4 + ((i + shift) % 4) }); });
+    const r = rng(d * 977);
+    races.forEach((x) => {
+      const bias = fleetOf(x.a) === 0 ? 0.56 : fleetOf(x.b) === 0 ? 0.44 : 0.5;
+      x.winA = r() < bias;
+      x.margin = Math.round(1 + r() * 14);
+    });
+    // order the day: allied live race, the evening race for [STREAMER] last
+    races.sort((p, q) => (p.a === ME || p.b === ME) - (q.a === ME || q.b === ME));
+    races.forEach((x, i) => { x.time = TIMES[i === races.length - 1 ? 6 : Math.min(i, 5)]; });
+    return races;
+  }
+  function raceStatus(x, d, i, list) {
+    if (d < S.day) return 'done';
+    if (d > S.day) return 'later';
+    const mine = x.a === ME || x.b === ME;
+    if (mine) return 'tonight';
+    const liveIdx = list.findIndex((y) => fleetOf(y.a) === 0 || fleetOf(y.b) === 0);
+    if (i === liveIdx) return 'live';
+    return i < liveIdx ? 'done' : 'later';
+  }
+  function standings(upto) {
+    const T = FLEETS.map((f, i) => ({ i, w: 0, l: 0, pts: 0 }));
+    for (let d = 1; d <= upto; d++) {
+      const list = leagueDay(d);
+      list.forEach((x, i) => {
+        if (raceStatus(x, d, i, list) !== 'done') return;
+        const W = x.winA ? x.a : x.b, L = x.winA ? x.b : x.a;
+        T[fleetOf(W)].w++; T[fleetOf(W)].pts += 3;
+        T[fleetOf(L)].l++; if (x.margin < 5) T[fleetOf(L)].pts += 1;
+      });
+    }
+    return T.sort((p, q) => q.pts - p.pts || q.w - p.w);
+  }
+
+  // ---------- Elimination ----------
+  const R16 = [[0, 4], [8, 12], [1, 9], [5, 13], [2, 14], [6, 10], [3, 7], [11, 15]];
+  const ROUNDS = [
+    { key: 'r16', name: 'Round of 16', days: 'Days 1–2', n: 8, day: (i) => (i < 4 ? 1 : 2) },
+    { key: 'qf', name: 'Quarterfinals', days: 'Days 3–4', n: 4, day: (i) => (i < 2 ? 3 : 4) },
+    { key: 'sf', name: 'Semifinals', days: 'Days 5–6', n: 2, day: (i) => 5 + i },
+    { key: 'f', name: 'Final', days: 'Day 7', n: 1, day: () => 7 },
+  ];
+  function bracket() {
+    const r = rng(4242);
+    const out = [];
+    let prev = null;
+    ROUNDS.forEach((R, ri) => {
+      const ms = [];
+      for (let i = 0; i < R.n; i++) {
+        const day = R.day(i);
+        let a, b;
+        if (ri === 0) [a, b] = R16[i];
+        else { a = prev[i * 2].done ? prev[i * 2].w : null; b = prev[i * 2 + 1].done ? prev[i * 2 + 1].w : null; }
+        const roll = r();
+        let winA = a === ME ? true : b === ME ? false : roll < 0.5;
+        const done = day < S.day && a !== null && b !== null;
+        const today = day === S.day;
+        ms.push({ a, b, day, done, today, winA, w: done ? (winA ? a : b) : null, l: done ? (winA ? b : a) : null, feed: ri ? [`${ROUNDS[ri - 1].key.toUpperCase()} ${i * 2 + 1}`, `${ROUNDS[ri - 1].key.toUpperCase()} ${i * 2 + 2}`] : null, margin: Math.round(1 + r() * 12) });
+      }
+      out.push(ms); prev = ms;
+    });
+    return out;
+  }
+  function sunkMap(br) {
+    const sunk = {};
+    br.forEach((ms, ri) => ms.forEach((m) => { if (m.done) sunk[m.l] = { day: m.day, round: ROUNDS[ri].name }; }));
+    return sunk;
+  }
+  const currentRound = () => (S.day <= 2 ? 0 : S.day <= 4 ? 1 : S.day <= 6 ? 2 : 3);
+
+  // ---------- DOM helpers ----------
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  let tT;
+  function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(tT); tT = setTimeout(() => e.classList.remove('show'), 1900); }
+  function addLine(html, cls = 'msg', animate = true) {
+    const msgs = $('messages'), el = document.createElement('div');
+    el.className = cls + (animate ? ' msg-enter' : '');
+    el.innerHTML = html;
+    const near = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 60;
+    msgs.appendChild(el);
+    while (msgs.children.length > 60) msgs.firstChild.remove();
+    if (near || !animate) msgs.scrollTop = msgs.scrollHeight;
+  }
+  const chat = (u, t, a) => addLine(`<b style="color:${u[1]}">${esc(u[0])}</b>: ${esc(t)}`, 'msg', a);
+
+  // ---------- Stream view ----------
+  function myTonight() {
+    if (S.format === 'league') {
+      const x = leagueDay(S.day).find((y) => y.a === ME || y.b === ME);
+      return { opp: x.a === ME ? x.b : x.a, label: S.day === SEASON ? 'Final day race' : `Day ${S.day} race` };
+    }
+    const br = bracket();
+    for (let ri = 0; ri < br.length; ri++) {
+      const m = br[ri].find((y) => !y.done && (y.a === ME || y.b === ME));
+      if (!m) continue;
+      const opp = m.a === ME ? m.b : m.a;
+      return { opp, oppLabel: opp === null ? `the winner of ${m.a === null ? m.feed[0] : m.feed[1]}` : null, label: ROUNDS[ri].name, day: m.day, notToday: m.day !== S.day };
+    }
+    return null;
+  }
+  function allyLive() {
+    if (S.format === 'league') {
+      const list = leagueDay(S.day);
+      const i = list.findIndex((y, k) => raceStatus(y, S.day, k, list) === 'live');
+      if (i < 0) return null;
+      const x = list[i], ours = fleetOf(x.a) === 0 ? x.a : x.b;
+      return { ally: ours, opp: ours === x.a ? x.b : x.a };
+    }
+    const br = bracket(), ri = currentRound();
+    const m = br[ri].find((y) => y.today && y.a !== ME && y.b !== ME && y.a !== null && y.b !== null && (fleetOf(y.a) === 0 || fleetOf(y.b) === 0));
+    if (!m) return null;
+    const ours = fleetOf(m.a) === 0 ? m.a : m.b;
+    return { ally: ours, opp: ours === m.a ? m.b : m.a };
+  }
+  function renderStream() {
+    const f = FLEETS[0];
+    $('chip').textContent = S.format === 'league' ? `FLEET WAR · DAY ${S.day} OF ${SEASON}` : `FLEET GAUNTLET · ${ROUNDS[currentRound()].name.toUpperCase()}`;
+    $('pflag').innerHTML = `${fflag(0)}<span>${f.name.toUpperCase()}</span>`;
+    $('avatarFlag').innerHTML = fflag(0);
+    $('titleFleet').textContent = f.name;
+    const tn = myTonight(), al = allyLive();
+    let status;
+    if (S.format === 'league') {
+      const st = standings(S.day), rank = st.findIndex((x) => x.i === 0), me = st[rank];
+      const lead = st[0];
+      status = `<b>${['1st', '2nd', '3rd', '4th'][rank]} of 4</b> · ${me.pts} sea points${rank ? ` · ${lead.pts - me.pts} behind ${FLEETS[lead.i].short}` : ` · ${me.pts - st[1].pts} ahead of ${FLEETS[st[1].i].short}`}`;
+    } else {
+      const sunk = sunkMap(bracket());
+      const afloat = 4 - [0, 1, 2, 3].filter((c) => sunk[c]).length;
+      status = `<b>${afloat} of 4 crews afloat</b> · ${ROUNDS[currentRound()].name}`;
+    }
+    const sunk = S.format === 'elim' ? sunkMap(bracket()) : {};
+    const shore = [1, 2, 3].find((c) => sunk[c]);
+    S.allyCtx = al;
+    $('slot').innerHTML = `<div class="card">
+      <div class="fleet-top">${fflag(0)}<div style="min-width:0"><div class="eyebrow ink">${f.name.toUpperCase()} · DAY ${S.day} OF ${SEASON}</div><div class="sub">${status}</div></div></div>
+      ${tn ? `<div class="row-line"><div class="grow"><div class="t">${tn.label}: [STREAMER] vs ${tn.opp === null ? 'TBD' : crewName(tn.opp)}</div><div class="s">${tn.opp === null ? `Faces ${tn.oppLabel}` : FLEETS[fleetOf(tn.opp)].name}${tn.notToday ? ` · Day ${tn.day}` : ' · tonight'}</div></div>${tn.opp === null ? '' : fflag(fleetOf(tn.opp), 'fl')}<span class="pill tonight">${tn.notToday ? `DAY ${tn.day}` : '9:00 PM'}</span></div>` : ''}
+      ${al ? `<div class="row-line" style="flex-wrap:wrap"><div class="grow"><div class="t">Ally racing now: ${crewName(al.ally)} vs ${crewName(al.opp)}</div><div class="s"><span data-k="allyMe"></span> vs <span data-k="allyRv"></span> · from their channel</div>
+          <div class="duelbar" style="--rv:${FLEETS[fleetOf(al.opp)].rv}"><i><b data-w="allyMe"></b></i><i><b data-w="allyRv"></b></i></div></div>
+          <button class="smallbtn" data-ui="allyFire" style="flex-basis:100%;padding:8px">Send allied fire into their race · 300 Bits</button></div>` : ''}
+      ${shore ? `<div class="sub">${crewName(shore)} was sunk on Day ${sunk[shore].day}. Their chat now fires from shore in our fleet's races.</div>` : ''}
+      <div class="btns"><button class="btn btn-ghost" data-ui="chest">Fleet chest</button><button class="btn btn-primary" data-ui="hub">Open fleet</button></div>
+    </div>`;
+    updateAlly();
+  }
+  function updateAlly() {
+    const pct = (v) => Math.round(Math.min(v, 1) * 100) + '%';
+    document.querySelectorAll('[data-k="allyMe"]').forEach((e) => (e.textContent = pct(S.ally.me)));
+    document.querySelectorAll('[data-k="allyRv"]').forEach((e) => (e.textContent = pct(S.ally.rv)));
+    document.querySelectorAll('[data-w="allyMe"]').forEach((e) => (e.style.width = pct(S.ally.me)));
+    document.querySelectorAll('[data-w="allyRv"]').forEach((e) => (e.style.width = pct(S.ally.rv)));
+  }
+
+  // ---------- Hub ----------
+  function renderHub() {
+    $('hubFlag').innerHTML = fflag(0, 'fl');
+    $('hubTitle').textContent = FLEETS[0].name;
+    document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === S.tab));
+    const body = $('hubBody');
+    if (S.tab === 'season') body.innerHTML = seasonHTML();
+    if (S.tab === 'fleet') body.innerHTML = fleetHTML();
+    if (S.tab === 'chest') body.innerHTML = chestHTML();
+  }
+  function daysHTML() {
+    return `<div class="days">${Array.from({ length: SEASON }, (_, i) => {
+      const d = i + 1, cls = d < S.day ? 'done' : d === S.day ? 'today' : '';
+      const rd = S.format === 'elim' ? ['R16', 'R16', 'QF', 'QF', 'SF', 'SF', 'Final'][i] : (d === S.day ? 'Today' : d < S.day ? 'Done' : '');
+      return `<button class="day ${cls}" data-day="${d}" aria-label="Day ${d}">DAY<b>${d}</b><span class="rd">${rd || '&nbsp;'}</span></button>`;
+    }).join('')}</div>`;
+  }
+  function seasonHTML() {
+    const fmt = `<div class="seg" role="group" aria-label="Season format"><button data-fmt="league" aria-pressed="${S.format === 'league'}">League</button><button data-fmt="elim" aria-pressed="${S.format === 'elim'}">Elimination</button></div>
+      <div class="formatnote">Format preview: both run the same 7-day season so you can compare them.</div>`;
+    return fmt + daysHTML() + (S.format === 'league' ? leagueHTML() : elimHTML());
+  }
+  function matchRow(a, b, winA, status, extra = {}) {
+    const ours = a === ME || b === ME;
+    const side = (c, won) => c === null
+      ? `<div class="sd l"><svg viewBox="0 0 30 20"><rect width="30" height="20" rx="2" fill="#26262c"/></svg><span>${extra.feed || 'TBD'}</span></div>`
+      : `<div class="sd ${status === 'done' ? (won ? 'w' : 'l') : ''}">${fflag(fleetOf(c))}<span>${crewName(c)}</span></div>`;
+    let pill = '';
+    if (status === 'done') {
+      const usWon = (fleetOf(a) === 0 && winA) || (fleetOf(b) === 0 && !winA);
+      const usIn = fleetOf(a) === 0 || fleetOf(b) === 0;
+      pill = usIn ? `<span class="pill ${usWon ? 'win' : 'loss'}">${usWon ? 'WON' : 'LOST'}</span>` : `<span class="pill">FINAL</span>`;
+    } else if (status === 'live') pill = `<span class="pill live">LIVE</span>`;
+    else if (status === 'tonight') pill = `<span class="pill tonight">TONIGHT</span>`;
+    else pill = `<span class="pill">${extra.when || 'LATER'}</span>`;
+    return `<div class="match ${ours ? 'ours' : ''}"><div class="sides">${side(a, winA)}${side(b, !winA)}</div><div class="meta">${pill}<small>${extra.sub || ''}</small></div></div>`;
+  }
+  function leagueHTML() {
+    const st = standings(S.day), prev = standings(S.day - 1);
+    const rows = st.map((x, r) => {
+      const was = prev.findIndex((y) => y.i === x.i);
+      const tr = S.day > 1 && was !== r ? `<span class="trend ${was > r ? 'up' : 'down'}">${was > r ? '▲' : '▼'}</span>` : '';
+      return `<tr class="${x.i === 0 ? 'ours' : ''}"><td class="rk">${r + 1}</td><td class="f"><div>${fflag(x.i)}<span>${FLEETS[x.i].name}</span>${tr}</div></td><td>${x.w}–${x.l}</td><td class="pts">${x.pts}</td></tr>`;
+    }).join('');
+    const list = leagueDay(S.day);
+    const shown = list.map((x, i) => ({ x, i, st: raceStatus(x, S.day, i, list) }))
+      .sort((p, q) => {
+        const o = (z) => (z.x.a === ME || z.x.b === ME ? 0 : fleetOf(z.x.a) === 0 || fleetOf(z.x.b) === 0 ? 1 : 2);
+        return o(p) - o(q);
+      });
+    return `
+      <div class="sec"><div class="sec-h"><h2>Standings</h2><span>after ${S.day - 1 === 0 ? 'no races yet' : `Day ${S.day - 1}`}${S.day > 1 ? ' + today so far' : ''}</span></div>
+        <table class="stand"><thead><tr><th></th><th>FLEET</th><th>W–L</th><th>PTS</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="sec"><div class="sec-h"><h2>Day ${S.day} races</h2><span>${list.length} races across 16 channels</span></div>
+        <div class="matches">${shown.map(({ x, st: s }) => matchRow(x.a, x.b, x.winA, s, { when: x.time, sub: s === 'done' ? `by ${x.margin}%` : s === 'later' ? '' : x.time })).join('')}</div></div>
+      <div class="rules"><div><b>Scoring.</b> A win earns your fleet 3 sea points. Losing by under 5% still earns 1, so every race matters to the end.</div>
+        <div><b>Every crew races once a day</b> against a crew from another fleet, at a time that fits its schedule.</div>
+        <div><b>Day ${SEASON}:</b> the fleet with the most sea points takes all four fleet chests.</div></div>`;
+  }
+  function elimHTML() {
+    const br = bracket(), sunk = sunkMap(br);
+    const ri = S.round ?? currentRound();
+    const afl = FLEETS.map((f, fi) => {
+      const crews = [0, 1, 2, 3].map((k) => fi * 4 + k);
+      const n = crews.filter((c) => !sunk[c]).length;
+      return `<div class="afl ${fi === 0 ? 'ours' : ''}"><div class="h">${fflag(fi)}<span>${f.short}</span></div>
+        <div class="ships">${crews.map((c) => shipIcon(f.rv, sunk[c] ? 'sunk' : '')).join('')}</div><small>${n} afloat${n < 4 ? ` · ${4 - n} on shore` : ''}</small></div>`;
+    }).join('');
+    const ms = br[ri].map((m, i) => {
+      const status = m.done ? 'done' : m.today ? ((m.a === ME || m.b === ME) ? 'tonight' : (i % 2 === 0 ? 'live' : 'later')) : 'later';
+      return matchRow(m.a, m.b, m.winA, status, { feed: null, when: `DAY ${m.day}`, sub: m.done ? `Day ${m.day} · by ${m.margin}%` : m.a === null || m.b === null ? `Waits on ${m.a === null ? m.feed[0] : m.feed[1]}` : `Day ${m.day}` });
+    }).join('');
+    return `
+      <div class="sec"><div class="sec-h"><h2>Fleets afloat</h2><span>sunk crews fire from shore</span></div><div class="afloat">${afl}</div></div>
+      <div class="sec"><div class="seg">${ROUNDS.map((R, k) => `<button data-round="${k}" aria-pressed="${k === ri}">${R.key === 'r16' ? 'R16' : R.key === 'qf' ? 'QF' : R.key === 'sf' ? 'SF' : 'Final'}</button>`).join('')}</div>
+        <div class="sec-h"><h2>${ROUNDS[ri].name}</h2><span>${ROUNDS[ri].days}</span></div>
+        <div class="matches">${ms}</div></div>
+      <div class="rules"><div><b>One loss and a crew is sunk.</b> 16 crews race down to one over seven days. Allies can meet each other in later rounds.</div>
+        <div><b>Sunk crews become shore batteries.</b> Their chats keep firing cannons in their fleet's races, so nobody's season ends early.</div>
+        <div><b>The champion's fleet</b> takes all four fleet chests. Every crew still afloat on Day ${SEASON} gets a Last Afloat stamp.</div></div>`;
+  }
+  function fleetHTML() {
+    const br = S.format === 'elim' ? bracket() : null, sunk = br ? sunkMap(br) : {};
+    const recs = {};
+    if (S.format === 'league') for (let d = 1; d <= S.day; d++) { const list = leagueDay(d); list.forEach((x, i) => { if (raceStatus(x, d, i, list) !== 'done') return; [x.a, x.b].forEach((c) => { if (fleetOf(c) !== 0) return; recs[c] = recs[c] || { w: 0, l: 0 }; ((c === x.a) === x.winA) ? recs[c].w++ : recs[c].l++; }); }); }
+    const al = allyLive();
+    const crews = FLEETS[0].crews.map((n, c) => {
+      const live = c === ME || (al && al.ally === c);
+      let s;
+      if (S.format === 'league') { const r = recs[c] || { w: 0, l: 0 }; s = `${r.w}–${r.l} this season`; }
+      else s = sunk[c] ? `Sunk Day ${sunk[c].day} · now a shore battery` : 'Afloat';
+      return `<div class="crew ${sunk[c] ? 'sunk' : ''}"><div class="av ${live ? 'live' : ''}"></div><div class="tx"><b>${n}${c === ME ? ' · flag captain' : ''}</b><small>${s}</small></div>${live ? '<span class="pill live">LIVE</span>' : ''}</div>`;
+    }).join('');
+    const sailed = Array.from({ length: SEASON }, (_, i) => i + 1 < S.day ? (i !== 1) : false);
+    const count = sailed.filter(Boolean).length;
+    const dots = Array.from({ length: SEASON }, (_, i) => `<i class="${sailed[i] ? 'on' : ''} ${i + 1 === S.day ? 'today' : ''}" title="Day ${i + 1}"></i>`).join('');
+    return `
+      <div class="banner">${flagSVG(FLEETS[0].flag, 'big')}<h2>${FLEETS[0].name}</h2><p>4 crews · flag raised by [STREAMER] · Day ${S.day} of ${SEASON}</p></div>
+      <div class="sec"><div class="sec-h"><h2>Crews under this flag</h2><span>24.1K viewers across the fleet</span></div><div class="crews">${crews}</div></div>
+      <div class="ensign">${stampSVG()}<div><div class="ttl">Fleet Ensign stamp</div><div class="sub">Watch any crew in this fleet on 5 of ${SEASON} days to earn it. You've sailed <b>${count} day${count === 1 ? '' : 's'}</b>; watching tonight counts for Day ${S.day}.</div><div class="dots">${dots}</div></div></div>
+      <div class="rules"><div><b>Your service.</b> 12 cannon hits and 3 allied broadsides for the fleet. Allied fire you send from this channel counts in any fleet race.</div></div>`;
+  }
+  function stampSVG() {
+    let s = '';
+    for (let i = 0; i <= 32; i++) { const a = (i / 32) * Math.PI * 2, r = i % 2 ? 26 : 23.5; s += (i ? 'L' : 'M') + (Math.cos(a) * r).toFixed(2) + ' ' + (Math.sin(a) * r).toFixed(2); }
+    return `<svg class="st" viewBox="-28 -28 56 56" aria-hidden="true"><path d="${s}Z" fill="#2b1d4f" stroke="#9147ff" stroke-width="1.5"/><g transform="translate(-11.25 -7.5) scale(.75)">${flagInner(FLEETS[0].flag)}</g></svg>`;
+  }
+  function chestHTML() {
+    const pooled = 9800 + S.day * 6400;
+    const items = [
+      { c: 0, name: '[STREAMER] sticker', desc: 'In every winning passenger’s passport', icon: 'sticker' },
+      { c: 1, name: '[ALLY 1_EMOTE] for 14 days', desc: 'Usable in every winning channel', icon: 'emote' },
+      { c: 2, name: 'Signed postcards', desc: 'Top 25 crew across the winning fleet', icon: 'postcard' },
+      { c: 3, name: '[ALLY 3] fleet-wide raid train', desc: 'Raids each winning channel on finale night', icon: 'shout' },
+      { c: null, name: 'Our flag on their ships', desc: 'Winners fly it for a month', icon: 'flag' },
+    ];
+    return `
+      <div class="chesthero">${chestSVG()}<div><div class="eyebrow">FLEET CHEST · GROWS DAILY</div><div class="n">${pooled.toLocaleString('en-US')} Bits</div><div class="sub">pooled by 4 crews so far. Each day's chest Bits and cannon fire add to it.</div></div></div>
+      <div class="sec"><div class="sec-h"><h2>What we put on the line</h2><span>one prize per crew, plus the flag</span></div>
+        <div class="loot">${items.map((i) => `<div class="lootrow">${icon(i.icon)}<div class="grow">${esc(i.name)}<small>${esc(i.desc)}</small></div>${i.c !== null ? `<small style="color:var(--faint)">${FLEETS[0].crews[i.c]}</small>` : ''}</div>`).join('')}</div></div>
+      <div class="sec"><div class="sec-h"><h2>Rival chests</h2><span>winner takes all four on Day ${SEASON}</span></div>
+        <div class="loot">${FLEETS.slice(1).map((f, k) => `<div class="lootrow">${flagSVG(f.flag, 'fl')}<div class="grow">${f.name}<small>${5 + k} prizes · ${(pooled * (0.8 + k * 0.15)).toLocaleString('en-US', { maximumFractionDigits: 0 })} Bits pooled</small></div></div>`).join('')}</div></div>
+      <div class="lootrow">${icon('trophy')}<div class="grow">Season trophy<small>An Admiral postcard for every viewer who earned the Fleet Ensign stamp in the winning fleet</small></div></div>`;
+  }
+
+  // ---------- Raise a flag ----------
+  const COLORS = ['#9147ff', '#e5484d', '#e0b44c', '#59c3ff', '#2ecc71', '#efeff1'];
+  const SECOND = ['#2b1d4f', '#111114', '#3a2a0a', '#0f2a3d', '#efeff1'];
+  const PATTERNS = ['solid', 'split', 'border', 'cross', 'stripes'];
+  const EMBLEMS = ['star', 'crown', 'bolt', 'heart', 'anchor'];
+  const INVITES = [
+    { n: '[ALLY 1]', m: 'Raced with you 3 times · 3.1K viewers' },
+    { n: '[ALLY 2]', m: 'Same category · 1.4K viewers' },
+    { n: '[ALLY 3]', m: 'Mutual follow · 6.8K viewers' },
+    { n: '[FRIEND 4]', m: 'Raided you last week · 900 viewers' },
+    { n: '[FRIEND 5]', m: 'Same schedule · 2.2K viewers' },
+  ];
+  function renderRaise() {
+    const f = flagDraft;
+    $('raiseBody').innerHTML = `
+      <div class="flagstage"><div class="pole"><i></i>${flagSVG(f)}</div></div>
+      <div class="opt"><label for="fleetName">FLEET NAME</label><input type="text" id="fleetName" maxlength="28" value="${esc(f.name)}"></div>
+      <div class="opt"><label>FIELD</label><div class="row">${COLORS.map((c) => `<button class="sw" style="background:${c}" data-flag="c1" data-v="${c}" aria-pressed="${f.c1 === c}" aria-label="Field ${c}"></button>`).join('')}</div></div>
+      <div class="opt"><label>PATTERN</label><div class="row">${PATTERNS.map((p) => `<button class="chipbtn" data-flag="pattern" data-v="${p}" aria-pressed="${f.pattern === p}" aria-label="${p}">${flagSVG({ ...f, pattern: p, emblem: 'none' })}</button>`).join('')}</div></div>
+      <div class="opt"><label>PATTERN COLOR</label><div class="row">${SECOND.map((c) => `<button class="sw" style="background:${c}" data-flag="c2" data-v="${c}" aria-pressed="${f.c2 === c}" aria-label="Pattern ${c}"></button>`).join('')}</div></div>
+      <div class="opt"><label>EMBLEM</label><div class="row">${EMBLEMS.map((e) => `<button class="chipbtn" data-flag="emblem" data-v="${e}" aria-pressed="${f.emblem === e}" aria-label="${e}"><svg class="em" viewBox="-6 -6 12 12">${emblemPath(e, 'currentColor')}</svg></button>`).join('')}</div></div>
+      <div class="opt"><label>INVITE CREWS (UP TO 3)</label>${INVITES.map((c, i) => `<button class="invite" data-invite="${i}" aria-pressed="${f.invites.has(i)}"><div class="av"></div><div class="tx"><b>${c.n}</b><small>${c.m}</small></div><div class="check"></div></button>`).join('')}</div>
+      <div class="opt"><label>SEASON FORMAT</label><div class="seg"><button data-draft="format" data-v="league" aria-pressed="${f.format === 'league'}">League</button><button data-draft="format" data-v="elim" aria-pressed="${f.format === 'elim'}">Elimination</button></div></div>
+      <div class="opt"><label>SEASON LENGTH</label><div class="seg">${[3, 5, 7].map((n) => `<button data-draft="length" data-v="${n}" aria-pressed="${f.length === n}">${n} days</button>`).join('')}</div></div>
+      <div class="rules"><div><b>Every crew keeps its own ship.</b> The fleet flag flies from each crew's mast, and each crew adds one prize to the fleet chest.</div><div><b>Crews race on their own schedules.</b> The season finds each crew one race a day against another fleet.</div></div>`;
+    $('raiseNote').textContent = `${f.invites.size + 1} crews · ${f.format === 'league' ? 'League' : 'Elimination'} · ${f.length} days · invites expire in 24h`;
+  }
+
+  // ---------- Navigation ----------
+  function openHub(tab) { if (tab) S.tab = tab; S.round = null; renderHub(); $('hub').classList.add('open'); $('hub').setAttribute('aria-hidden', 'false'); }
+  function closeHub() { $('hub').classList.remove('open'); $('hub').setAttribute('aria-hidden', 'true'); }
+  function openRaise() { renderRaise(); $('raise').classList.add('open'); $('raise').setAttribute('aria-hidden', 'false'); }
+  function closeRaise() { $('raise').classList.remove('open'); $('raise').setAttribute('aria-hidden', 'true'); }
+  function refresh() { S.ally = { me: 0.52 + S.day * 0.01, rv: 0.55 + S.day * 0.008 }; renderStream(); if ($('hub').classList.contains('open')) renderHub(); syncDebug(); }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    const u = t.closest('[data-ui]');
+    if (u) {
+      const k = u.dataset.ui;
+      if (k === 'hub') openHub('season');
+      if (k === 'chest') openHub('chest');
+      if (k === 'closeHub') closeHub();
+      if (k === 'closeRaise') closeRaise();
+      if (k === 'allyFire' && S.allyCtx) {
+        S.ally.rv = Math.max(0, S.ally.rv - 0.03);
+        S.allyFire++;
+        addLine(`<span class="tag">ALLIED FIRE</span><b>You</b> fired on ${crewName(S.allyCtx.opp)} from this channel <em>· −3% in ${crewName(S.allyCtx.ally)}'s race</em>`, 'evt mine');
+        toast(`Shot landed in ${crewName(S.allyCtx.ally)}'s race`);
+        updateAlly();
+      }
+      return;
+    }
+    const tab = t.closest('[data-tab]'); if (tab) { S.tab = tab.dataset.tab; renderHub(); return; }
+    const fm = t.closest('[data-fmt]'); if (fm) { S.format = fm.dataset.fmt; S.round = null; refresh(); return; }
+    const dd = t.closest('[data-day]'); if (dd) { S.day = +dd.dataset.day; S.round = null; refresh(); return; }
+    const rd = t.closest('[data-round]'); if (rd) { S.round = +rd.dataset.round; renderHub(); return; }
+    const fl = t.closest('[data-flag]'); if (fl) { flagDraft[fl.dataset.flag] = fl.dataset.v; renderRaise(); return; }
+    const dr = t.closest('[data-draft]'); if (dr) { flagDraft[dr.dataset.draft] = dr.dataset.draft === 'length' ? +dr.dataset.v : dr.dataset.v; renderRaise(); return; }
+    const inv = t.closest('[data-invite]');
+    if (inv) {
+      const i = +inv.dataset.invite;
+      if (flagDraft.invites.has(i)) flagDraft.invites.delete(i);
+      else if (flagDraft.invites.size >= 3) { toast('A fleet holds 4 crews. Remove one first.'); return; }
+      else flagDraft.invites.add(i);
+      renderRaise(); return;
+    }
+    const go = t.closest('[data-go]');
+    if (go) {
+      const g = go.dataset.go;
+      closeRaise();
+      if (g === 'stream') closeHub();
+      else if (g === 'raise') { closeHub(); openRaise(); }
+      else openHub(g);
+    }
+  });
+  document.addEventListener('input', (e) => { if (e.target.id === 'fleetName') flagDraft.name = e.target.value || 'Unnamed fleet'; });
+  $('hoist').addEventListener('click', () => {
+    FLEETS[0].name = flagDraft.name;
+    FLEETS[0].short = flagDraft.name.replace(/^The /, '').split(' ')[0];
+    FLEETS[0].flag = { c1: flagDraft.c1, c2: flagDraft.c2, pattern: flagDraft.pattern, emblem: flagDraft.emblem };
+    FLEETS[0].rv = flagDraft.c1;
+    S.format = flagDraft.format;
+    closeRaise(); refresh();
+    addLine(`<span class="tag">FLAG RAISED</span>${esc(flagDraft.name)} sent invites to ${flagDraft.invites.size} crews`, 'evt mine');
+    toast('Flag hoisted · invites sent');
+  });
+  $('follow').addEventListener('click', (e) => { const b = e.currentTarget; const on = b.classList.toggle('on'); b.textContent = on ? 'Following' : 'Follow'; });
+  $('chatForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('chatInput').value.trim(); if (!v) return; addLine(`<b style="color:var(--accent-ink)">you</b>: ${esc(v)}`); $('chatInput').value = ''; });
+
+  // Debug
+  const dbg = $('debug');
+  $('dbgDays').innerHTML = Array.from({ length: SEASON }, (_, i) => `<button data-day="${i + 1}">${i + 1}</button>`).join('');
+  function syncDebug() {
+    dbg.querySelectorAll('[data-day]').forEach((b) => b.classList.toggle('on', +b.dataset.day === S.day));
+    dbg.querySelectorAll('[data-fmt]').forEach((b) => b.classList.toggle('on', b.dataset.fmt === S.format));
+  }
+  const toggleDebug = (force) => { dbg.hidden = force === undefined ? !dbg.hidden : !force; syncDebug(); };
+  document.addEventListener('keydown', (e) => { if (e.target.matches('input')) return; if (e.key === 'd' || e.key === 'D') toggleDebug(); });
+  let taps = [];
+  $('chatHead').addEventListener('click', () => { const n = Date.now(); taps = taps.filter((x) => n - x < 600); taps.push(n); if (taps.length >= 3) { taps = []; toggleDebug(); } });
+  $('dbgClose').addEventListener('click', () => toggleDebug(false));
+  if (location.hash === '#debug') toggleDebug(true);
+
+  // Live ally race + chat
+  setInterval(() => {
+    if (!S.allyCtx) return;
+    S.ally.me = Math.min(0.95, S.ally.me + Math.random() * 0.012);
+    S.ally.rv = Math.min(0.95, S.ally.rv + Math.random() * 0.012);
+    if (S.ally.me >= 0.95 || S.ally.rv >= 0.95) S.ally = { me: 0.4, rv: 0.42 };
+    updateAlly();
+  }, 1200);
+  setInterval(() => chat(pick(USERS), pick(CHAT)), 2600);
+
+  [0, 1, 2, 3].forEach((i) => chat(USERS[i], CHAT[i], false));
+  addLine(`<span class="tag">FLEET</span>Day 3 of the season · when an allied crew is racing, you can fire into their race from here`, 'evt', false);
+  refresh();
+})();
+</script>
