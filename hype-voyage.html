@@ -245,6 +245,75 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .debug .hint { color: var(--faint); font-size: 10.5px; line-height: 1.4; }
 .debug .live { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 11px; }
 
+/* ---------- Newcomer strip + horn ---------- */
+.chat-head { position: relative; }
+.pp-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
+.pp-btn:hover { background: var(--surface-2); color: var(--text); }
+.dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--live); }
+.tabs button { position: relative; }
+.tabs .dot { top: 9px; right: -9px; }
+.newbie { background: linear-gradient(180deg, #21163a, var(--surface)); border: 1px solid #4b3486; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.newbie .top { display: flex; justify-content: space-between; align-items: center; }
+.newbie .x { color: var(--muted); font-size: 12px; padding: 2px 4px; }
+.newbie p { margin: 0; font-size: 12.5px; line-height: 1.45; }
+.newbie p b { color: var(--accent-ink); }
+.newbie .acts { display: flex; align-items: center; gap: 10px; }
+.newbie small { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.horn { background: var(--accent); color: #fff; font-weight: 700; font-size: 12.5px; padding: 7px 12px; border-radius: 6px; display: flex; gap: 6px; align-items: center; }
+.horn:hover:not(:disabled) { background: var(--accent-hover); }
+.horn:disabled, .act:disabled { background: var(--surface-3); color: var(--muted); cursor: default; }
+.tag.new { background: #4fd18b; color: #08210f; }
+.hornwave { fill: none; stroke: var(--accent-ink); stroke-width: 1.6; animation: hornwave .9s ease-out forwards; transform-box: fill-box; transform-origin: center; }
+@keyframes hornwave { from { transform: scale(.3); opacity: 1; } to { transform: scale(2.8); opacity: 0; } }
+
+/* ---------- Recap ---------- */
+.recap ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.recap li { display: flex; gap: 8px; font-size: 12.5px; line-height: 1.4; }
+.recap li i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-top: 6px; flex: none; }
+.recap .btns .solo { grid-column: 1 / -1; }
+
+/* ---------- Away: lock screen ---------- */
+.away { position: absolute; inset: 0; z-index: 45; display: flex; flex-direction: column; gap: 10px; padding: 44px 12px 16px; padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); background: radial-gradient(120% 70% at 50% 0%, #3b2a6b 0%, #14101f 55%, #08070c 100%); opacity: 0; pointer-events: none; transition: opacity .35s; }
+.away.open { opacity: 1; pointer-events: auto; }
+.clock { text-align: center; margin-bottom: 10px; }
+.clock .d { font-size: 15px; font-weight: 600; color: rgba(255,255,255,.75); }
+.clock .t { font-size: 72px; font-weight: 700; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.activity, .notif { background: rgba(34,32,42,.86); border-radius: 18px; padding: 12px 14px; text-align: left; width: 100%; }
+.activity { display: flex; flex-direction: column; gap: 10px; }
+.act-top { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.act-top b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.act-top span { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 600; }
+.act-top span.lc { color: #ff8a8a; }
+.act-sub { font-size: 12px; color: var(--muted); }
+.appic { width: 22px; height: 22px; border-radius: 6px; background: var(--accent); display: grid; place-items: center; flex: none; }
+.lane { position: relative; height: 24px; margin: 0 6px; }
+.lane .rail, .lane .fill { position: absolute; left: 0; top: 16px; height: 3px; border-radius: 2px; }
+.lane .rail { right: 0; background: rgba(255,255,255,.15); }
+.lane .fill { background: var(--accent); }
+.lane .tick { position: absolute; top: 13px; width: 9px; height: 9px; border-radius: 50%; background: #3a3a44; border: 1.5px solid #6e6e78; transform: translateX(-50%); }
+.lane .tick.on { background: var(--accent); border-color: var(--accent-ink); }
+.lane .end { position: absolute; top: 12px; left: 100%; width: 12px; height: 10px; transform: translateX(-50%); background: repeating-conic-gradient(#fff 0 25%, #111 0 50%) 0 0 / 5px 5px; }
+.lane svg { position: absolute; top: 0; width: 18px; height: 17px; transform: translateX(-50%); }
+.notifs { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; flex: 1; }
+.notif { display: flex; gap: 10px; animation: notifin .35s cubic-bezier(.2,1.2,.4,1); }
+@keyframes notifin { from { transform: translateY(-10px) scale(.97); opacity: 0; } }
+.notif .tx { flex: 1; min-width: 0; }
+.notif .h { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); letter-spacing: .03em; }
+.notif b { display: block; font-size: 13.5px; margin-top: 2px; }
+.notif p { margin: 2px 0 0; font-size: 13px; color: #d6d6dc; line-height: 1.35; }
+.away .foot { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.away .note { font-size: 11px; color: rgba(255,255,255,.45); text-align: center; line-height: 1.4; }
+
+/* ---------- Passport inbox ---------- */
+.ibx { display: flex; gap: 12px; align-items: center; background: var(--surface); border-radius: 10px; padding: 10px 12px; }
+.ibx.unread { box-shadow: inset 3px 0 0 var(--accent); }
+.ibx svg { width: 34px; height: 34px; flex: none; }
+.ibx .tx { flex: 1; min-width: 0; }
+.ibx .tx b { display: block; font-size: 13.5px; }
+.ibx .tx small { font-size: 12px; color: var(--muted); }
+.ibx > span { font-size: 11px; color: var(--faint); white-space: nowrap; }
+.inbox { display: flex; flex-direction: column; gap: 8px; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
@@ -279,6 +348,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
           <path d="M0 -1 V5 M-3.5 2.5 Q0 6.5 3.5 2.5" fill="none" stroke="#efeff1" stroke-width="1.1" stroke-linecap="round"/>
         </g>
       </g>
+      <g id="hornfx"></g>
     </svg>
     <div class="chip" id="chip">NOW BOARDING</div>
     <div class="vtoast" id="vtoast"></div>
@@ -297,7 +367,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
   <!-- Chat -->
   <section class="chat">
-    <div class="chat-head" id="chatHead">STREAM CHAT</div>
+    <div class="chat-head" id="chatHead">STREAM CHAT
+      <button class="pp-btn" data-ui="ppInbox" aria-label="Open your passport">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="2" width="11" height="14" rx="1.5"/><circle cx="9" cy="8" r="2.6"/><path d="M6.5 12.8h5"/></svg>
+        <span class="dot" id="ppDot" hidden></span>
+      </button>
+    </div>
+    <div class="phase-slot" id="newbieSlot"></div>
+    <div class="phase-slot" id="recapSlot"></div>
     <div class="phase-slot" id="phaseSlot"></div>
     <div class="messages" id="messages" aria-live="polite"></div>
     <div class="inputbar">
@@ -345,6 +422,17 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   </div>
   <canvas class="confetti" id="confetti"></canvas>
 
+  <!-- Away: the phone's lock screen after the viewer leaves -->
+  <div class="away" id="away" aria-hidden="true">
+    <div class="clock"><div class="d" id="awayDate"></div><div class="t" id="awayTime"></div></div>
+    <button class="activity" id="activity" data-ui="return" aria-label="Open the stream"></button>
+    <div class="notifs" id="notifs"></div>
+    <div class="foot">
+      <button class="btn btn-ghost" data-ui="return">Open the stream</button>
+      <div class="note">Prototype: you've left the stream. The voyage keeps going at 4× speed so you can see the updates arrive.</div>
+    </div>
+  </div>
+
   <!-- Passport -->
   <div class="passport" id="passport" aria-hidden="true">
     <div class="pp-head">
@@ -357,6 +445,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       <button role="tab" aria-selected="true" data-tab="channel">This channel</button>
       <button role="tab" aria-selected="false" data-tab="all">All channels</button>
       <button role="tab" aria-selected="false" data-tab="postcards">Postcards</button>
+      <button role="tab" aria-selected="false" data-tab="inbox">Inbox<span class="dot" id="ppTabDot" hidden></span></button>
     </div>
     <div class="pp-body" id="ppBody"></div>
   </div>
@@ -386,6 +475,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   </div>
   <div class="grp"><label for="dbgLevel">My stamp level</label>
     <div class="bs"><select id="dbgLevel"></select><button id="dbgStamp">Earn stamp now</button></div>
+  </div>
+  <div class="grp"><label>Viewer</label>
+    <div class="bs"><button data-viewer="new">First-timer (Dev)</button><button data-viewer="regular">Regular</button></div>
+  </div>
+  <div class="grp"><label>Outside the stream (Maya)</label>
+    <div class="bs"><button id="dbgLeave">Leave stream</button><button id="dbgLate">Join after arrival</button></div>
   </div>
   <div class="bs"><button id="dbgRestart">Restart voyage</button><button id="dbgSurge">Community surge +10%</button></div>
   <div class="hint">Press D to toggle. Voyage is 3:00 long; boarding is the first 30s, last call the final 60s.</div>
@@ -426,8 +521,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       aboard: 214, gifted: 0, viewers: 4812, reached: 0, anchorPos: 0,
       nextEvt: BOARD + 1.5, nextMsg: 0.6, rodeAlong: false, peakAt: 0, peakRate: 0,
       phaseKey: null, sheetShown: false, myBits: 0, myGifts: 0,
+      hornCd: 0, horned: false, newbieClosed: false, lastPh: null,
+      away: false, following: false, awayLog: [], awayStart: null, notifs: [], recap: null,
+      dock: null, dockStamp: false,
     });
   }
+  // Who is watching (persona switch in debug) and what has been delivered to their passport
+  const viewer = { newcomer: true };
+  let inbox = [];
+  let suppressSheet = false;
   freshState();
 
   // ---------- Elements ----------
@@ -535,13 +637,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
   function renderCard() {
     const ph = phase();
-    const key = ph + '|' + S.rodeAlong + '|' + S.stampEarned + '|' + S.myLevel + '|' + (ph === 'transit' ? S.reached : '');
+    const key = ph + '|' + S.rodeAlong + '|' + S.stampEarned + '|' + S.myLevel + '|' + (ph === 'transit' ? S.reached : '') + '|' + (S.dock ? (S.dock.done ? 'done' : S.dock.left > 0 ? 'open' : 'closed') : '');
     if (key === S.phaseKey) return;
     S.phaseKey = key;
     let h = '';
     if (ph === 'boarding') {
       h = `<div class="card board">
-        <div class="row">${stampMini()}<div><div class="ttl">The chat is setting sail</div><div class="sub">Destination: Stream PB · <span data-k="aboard"></span> aboard</div></div></div>
+        <div class="row">${stampMini()}<div><div class="ttl">The chat is setting sail</div><div class="sub">Destination: Stream PB, a personal-best attempt · <span data-k="aboard"></span> aboard</div></div></div>
         <div class="meter"><div class="mrow"><span data-k="stayLabel"></span><b data-k="stayLeft"></b></div><div class="bar"><i data-w="stay"></i></div></div>
         ${S.rodeAlong ? `<div class="ride-note">You're riding along. Tap the ship below anytime to push it forward.</div>` :
           `<div class="btns"><button class="btn btn-ghost" data-ui="ride">Just ride along</button><button class="btn btn-primary" data-ui="punch">Punch a ticket</button></div>`}
@@ -566,6 +668,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
         </div>
         <div class="btns three">${actionsHTML()}</div>
       </div>`;
+    } else if (ph === 'arrived' && S.dock) {
+      h = dockHTML();
     } else if (ph === 'arrived') {
       h = `<div class="card">
         <div class="row"><div class="stampmini solid">+1</div><div style="flex:1"><div class="ttl">Arrived at Stream PB</div><div class="sub">${num(S.aboard)} passengers · your stamp is now ${LEVELS[S.myLevel].name}</div></div></div>
@@ -587,6 +691,20 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     slot.innerHTML = h;
   }
 
+  // Late arrival: the dock stays open for a few minutes after the ship arrives
+  function dockHTML() {
+    if (S.dock.done) return `<div class="card">
+      <div class="row"><div class="stampmini solid" style="font-size:8px">DOCK</div><div style="flex:1"><div class="ttl">Postcard collected at the dock</div><div class="sub">Your Dockside stamp is in your passport.</div></div></div>
+      <div class="btns"><button class="btn btn-ghost" data-ui="postcard">See postcard</button><button class="btn btn-primary" data-ui="passport">View passport</button></div></div>`;
+    if (S.dock.left <= 0) return `<div class="card"><div class="eyebrow">DOCK CLOSED</div><div class="ttl">The dock has closed for this voyage</div><div class="sub">Follow [STREAMER] to catch the next one from the start.</div></div>`;
+    return `<div class="card board">
+      <div class="eyebrow">DOCKSIDE · OPEN FOR <span data-k="dockLeft"></span></div>
+      <div class="ttl">You just missed the arrival</div>
+      <div class="sub">${num(S.aboard)} passengers reached Stream PB, a personal-best attempt, a moment ago. Stay 30s on the dock to collect the postcard and a Dockside stamp.</div>
+      <div class="meter"><div class="mrow"><span>Collecting your postcard</span><b data-k="stayLeft"></b></div><div class="bar"><i data-w="stay"></i></div></div>
+    </div>`;
+  }
+
   function updateLive() {
     const ph = phase();
     const rem = TOTAL - S.elapsed;
@@ -595,7 +713,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (ph === 'boarding') t = `NOW BOARDING → STREAM PB · ${fmt(rem)}`;
     else if (ph === 'transit') t = S.reached >= 4 ? `FINAL LEG · ${fmt(rem)} LEFT` : `STOP ${S.reached + 1} OF 4 · ${fmt(rem)} LEFT`;
     else if (ph === 'lastcall') { t = `LAST CALL · ${fmt(rem)}`; cls = 'lastcall'; }
-    else if (ph === 'arrived') { t = 'ARRIVED · STREAM PB'; cls = 'arrived'; }
+    else if (ph === 'arrived') { t = S.dock && !S.dock.done && S.dock.left > 0 ? `ARRIVED · DOCK OPEN ${fmt(S.dock.left)}` : 'ARRIVED · STREAM PB'; cls = 'arrived'; }
     else if (ph === 'layover') t = S.reached ? `ANCHORED AT STOP ${S.reached}` : 'ANCHORED AT THE DOCK';
     if (chip.textContent !== t) chip.textContent = t;
     chip.className = 'chip ' + cls;
@@ -606,7 +724,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       legPct: leg.pct + '%', legLabel: 'to ' + leg.label,
       toGo: Math.max(1, Math.ceil((DEST - S.disp) / DEST * 100)) + '%',
       stayLabel: S.stampEarned ? `Stamp earned · ${LEVELS[S.myLevel].name}` : `Stay ${STAY}s to earn your stamp`,
-      stayLeft: S.stampEarned ? '✓' : Math.ceil(STAY - S.stay) + 's',
+      stayLeft: S.stampEarned ? '✓' : Math.max(0, Math.ceil(STAY - S.stay)) + 's',
+      dockLeft: S.dock ? fmt(S.dock.left) : '',
     };
     slot.querySelectorAll('[data-k]').forEach((el) => { const v = vals[el.dataset.k]; if (el.textContent !== v) el.textContent = v; });
     slot.querySelectorAll('[data-w]').forEach((el) => {
@@ -623,10 +742,161 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     }
   }
 
+  // ---------- First 10 seconds: newcomer strip + free horn ----------
+  const HORN_ICON = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5v3h2.2l5 3.2V3.3l-5 3.2z"/><path d="M12 5.6a3.4 3.4 0 0 1 0 4.8M13.6 4a5.6 5.6 0 0 1 0 8"/></svg>`;
+  let newbieKey = null;
+  function newbieHTML(ph) {
+    const msg = {
+      boarding: `<b>First voyage?</b> Chat is sailing this ship around the stream to Stream PB, a personal-best attempt. Watching is free, and you're invited.`,
+      transit: `<b>Just got here?</b> You're already aboard. Chat pushes this ship toward Stream PB, a personal-best attempt, with cheers and gifts.`,
+      lastcall: `<b>Perfect timing.</b> <span data-k="rem"></span> left to reach Stream PB. If the ship makes it, everyone aboard gets a postcard.`,
+      arrived: `<b>You caught the finish.</b> The ship reached Stream PB, and everyone aboard gets a postcard.`,
+      layover: `<b>The ship ran out of time</b> before Stream PB. It sets off from here next stream, so follow to see the finish.`,
+    }[ph];
+    return `<div class="newbie">
+      <div class="top"><span class="tag new">FIRST VOYAGE</span><button class="x" data-ui="newbieClose" aria-label="Dismiss">✕</button></div>
+      <p>${msg}</p>
+      <div class="acts"><button class="horn" data-ui="horn" data-horn>${HORN_ICON}<span>Sound the horn · free</span></button><small data-k="newStamp"></small></div>
+    </div>`;
+  }
+  function renderExtras() {
+    const ph = phase();
+    const show = viewer.newcomer && !S.newbieClosed && !(ph === 'arrived' && S.dock);
+    const key = show ? ph : '';
+    if (key !== newbieKey) { newbieKey = key; $('newbieSlot').innerHTML = show ? newbieHTML(ph) : ''; }
+    document.querySelectorAll('[data-horn]').forEach((b) => {
+      b.disabled = S.hornCd > 0;
+      const sp = b.querySelector('span');
+      if (sp) { const t = S.hornCd > 0 ? `Again in ${Math.ceil(S.hornCd)}s` : S.horned ? 'Sound it again' : 'Sound the horn · free'; if (sp.textContent !== t) sp.textContent = t; }
+    });
+    const ns = $('newbieSlot').querySelector('[data-k="newStamp"]');
+    if (ns) { const t = S.stampEarned ? `${LEVELS[S.myLevel].name} stamp earned` : `Stamp in ${Math.max(0, Math.ceil(STAY - S.stay))}s`; if (ns.textContent !== t) ns.textContent = t; }
+    const rm = $('newbieSlot').querySelector('[data-k="rem"]');
+    if (rm) rm.textContent = fmt(TOTAL - S.elapsed);
+    const unread = inbox.some((i) => !i.read);
+    $('ppDot').hidden = !unread; $('ppTabDot').hidden = !unread;
+    if (S.away) renderAway();
+  }
+  function soundHorn() {
+    if (S.hornCd > 0) return;
+    tray.hidden = true;
+    S.hornCd = 8;
+    const first = !S.horned;
+    S.horned = true;
+    if (first && !S.stampEarned) S.aboard += 1;
+    evt(`${viewer.newcomer ? '<span class="tag new">FIRST VOYAGE</span>' : ''}<b>You</b> sounded the horn${first ? ' <span class="dim">· you\'re aboard</span>' : ''}`, 'mine');
+    const p = at(S.disp);
+    for (let k = 0; k < 2; k++) setTimeout(() => {
+      const c = document.createElementNS(svgNS, 'circle');
+      c.setAttribute('cx', p.x); c.setAttribute('cy', p.y - 6); c.setAttribute('r', 6); c.setAttribute('class', 'hornwave');
+      $('hornfx').appendChild(c); setTimeout(() => c.remove(), 950);
+    }, k * 200);
+    vtoast(first ? 'Horn sounded · welcome aboard' : 'Horn sounded');
+    if (first && viewer.newcomer) {
+      setTimeout(() => chatMsg(USERS[3], 'welcome aboard! first voyage? stay 30s for the stamp'), 1500);
+      setTimeout(() => evt('<b>[STREAMER]</b>: hi to everyone who just sounded the horn, welcome aboard', 'streamer'), 3800);
+    }
+  }
+
+  // ---------- Outside the stream: lock screen, notifications, recap, inbox ----------
+  const MINI_SHIP = `<svg width="14" height="14" viewBox="-10 -15 20 20" aria-hidden="true"><line x1="0" y1="-14" x2="0" y2="-1" stroke="#fff" stroke-width="1.4"/><path d="M1 -14 L1 -3 L8.5 -3 Z" fill="#fff"/><path d="M-9 -1.5 L9 -1.5 L6 3.5 L-6 3.5 Z" fill="#fff"/></svg>`;
+  function inboxAdd(item) { inbox.unshift({ ...item, at: Date.now(), read: false }); }
+  function logAway(t) { if (S.away && S.following) S.awayLog.push(t); }
+  function notify(title, body, go, kind) {
+    if (!S.away || !S.following) return;
+    if (kind) S.notifs = S.notifs.filter((n) => n.kind !== kind);
+    S.notifs.unshift({ title, body, go, kind, at: Date.now() });
+    renderNotifs();
+  }
+  const ago = (t) => { const s = Math.round((Date.now() - t) / 1000); return s < 45 ? 'now' : `${Math.round(s / 60)}m ago`; };
+  function renderNotifs() {
+    const n = $('notifs');
+    if (!S.following) {
+      n.innerHTML = `<div class="notif"><div class="appic">${MINI_SHIP}</div><div class="tx"><div class="h"><span>HYPE VOYAGE</span></div><p>You left before boarding, so you won't get updates on this trip. Stay 30 seconds or sound the horn next time.</p></div></div>`;
+      return;
+    }
+    n.innerHTML = S.notifs.map((x) => `<button class="notif" data-ui="return" data-go="${x.go || ''}"><div class="appic">${MINI_SHIP}</div><div class="tx"><div class="h"><span>HYPE VOYAGE · [STREAMER]</span><span>${ago(x.at)}</span></div><b>${x.title}</b><p>${x.body}</p></div></button>`).join('');
+  }
+  function renderAway() {
+    const now = new Date();
+    $('awayTime').textContent = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/, '');
+    $('awayDate').textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    const a = $('activity');
+    a.hidden = !S.following;
+    if (!S.following) return;
+    const ph = phase(), rem = TOTAL - S.elapsed;
+    const status = ph === 'arrived' ? 'Arrived' : ph === 'layover' ? `Anchored at Stop ${S.reached}` : ph === 'lastcall' ? `Last call · ${fmt(rem)}` : `${fmt(rem)} left`;
+    const sub = ph === 'arrived' ? `Your stamp is now ${LEVELS[S.myLevel].name} · postcard delivered`
+      : ph === 'layover' ? 'Your stamp is saved · continues next stream'
+      : S.stampEarned ? `${Math.max(1, Math.ceil((DEST - S.disp) / DEST * 100))}% to go · your ${LEVELS[S.myLevel].name} stamp levels up if it arrives`
+      : `${Math.max(1, Math.ceil((DEST - S.disp) / DEST * 100))}% to go · come back for ${Math.max(1, Math.ceil(STAY - S.stay))}s to earn your stamp`;
+    const x = (f) => (Math.min(1, f / DEST) * 100).toFixed(1) + '%';
+    a.innerHTML = `<div class="act-top"><div class="appic">${MINI_SHIP}</div><b>[STREAMER] · Hype Voyage</b><span class="${ph === 'lastcall' ? 'lc' : ''}">${status}</span></div>
+      <div class="lane"><div class="rail"></div><div class="fill" style="width:${x(S.disp)}"></div>
+        ${STOPS.map((s, i) => `<div class="tick ${S.reached > i ? 'on' : ''}" style="left:${x(s)}"></div>`).join('')}<div class="end"></div>
+        <svg style="left:${x(S.disp)}" viewBox="-10 -15 20 20"><line x1="0" y1="-14" x2="0" y2="-1" stroke="#efeff1" stroke-width="1.2"/><path d="M0.8 -14 L0.8 -3 L8.5 -3 Z" fill="#bf94ff"/><path d="M-9 -1.5 L9 -1.5 L6 3.5 L-6 3.5 Z" fill="#efeff1"/></svg></div>
+      <div class="act-sub">${sub}</div>`;
+  }
+  function leaveStream() {
+    if (S.away) return;
+    closeSheet(); closePassport(); closeAway(); tray.hidden = true;
+    S.away = true; S.awayLog = []; S.notifs = []; S.recap = null; renderRecap();
+    S.awayStart = { elapsed: S.elapsed, level: S.myLevel };
+    S.following = S.stampEarned || S.horned;
+    renderAway(); renderNotifs();
+    $('away').classList.add('open'); $('away').setAttribute('aria-hidden', 'false');
+  }
+  function returnToStream(go) {
+    if (!S.away) return;
+    S.away = false;
+    $('away').classList.remove('open'); $('away').setAttribute('aria-hidden', 'true');
+    if (S.following && S.awayLog.length) {
+      const mins = Math.max(1, Math.round((S.elapsed - S.awayStart.elapsed) / 60));
+      S.recap = { mins, items: S.awayLog.slice(-6), postcard: S.outcome === 'arrived' };
+    }
+    renderRecap();
+    if (go === 'postcard' && S.outcome === 'arrived') openSheet();
+  }
+  function closeAway() { S.away = false; $('away').classList.remove('open'); $('away').setAttribute('aria-hidden', 'true'); $('recapSlot').innerHTML = ''; newbieKey = null; }
+  function renderRecap() {
+    const r = S.recap;
+    $('recapSlot').innerHTML = r ? `<div class="card recap">
+      <div class="eyebrow" style="color:var(--accent-ink)">WHILE YOU WERE AWAY · ${r.mins} MIN</div>
+      <ul>${r.items.map((t) => `<li><i></i><span>${t}</span></li>`).join('')}</ul>
+      <div class="btns">${r.postcard ? `<button class="btn btn-ghost" data-ui="recapClose">Got it</button><button class="btn btn-primary" data-ui="recapPostcard">See postcard</button>` : `<button class="btn btn-ghost solo" data-ui="recapClose">Got it</button>`}</div>
+    </div>` : '';
+  }
+  function onLastCall() {
+    const pct = Math.max(1, Math.ceil((DEST - S.disp) / DEST * 100));
+    logAway(`Last call started with ${pct}% to go`);
+    notify('Last call · 1:00 left', `${pct}% to go. If it arrives, your ${LEVELS[S.myLevel].name} stamp levels up. Tap to jump back in.`, '', 'progress');
+  }
+  function joinLate() {
+    suppressSheet = true; jump('arrival'); suppressSheet = false;
+    S.stampEarned = false; S.myLevel = 0; S.prevLevel = 0; S.firstClass = false; S.stay = 0;
+    S.dock = { left: 240, done: false };
+    S.phaseKey = null; newbieKey = null;
+    msgs.innerHTML = '';
+    ['WE MADE IT', 'postcard secured', 'GG chat', 'land ho'].forEach((t, i) => chatMsg(USERS[i], t, false));
+    evt(`<em>Arrived at Stream PB</em> · ${num(S.aboard)} passengers made the trip`, 'gift', false);
+    syncDebug();
+  }
+  function collectDock() {
+    S.dock.done = true; S.stampEarned = true; S.dockStamp = true; S.phaseKey = null;
+    inboxAdd({ kind: 'postcard', title: 'Postcard from Stream PB', sub: 'Collected at the dock' });
+    inboxAdd({ kind: 'dock', title: 'Dockside stamp', sub: 'You arrived just after the ship did' });
+    evt(`<b>You</b> collected a postcard at the dock <span class="dim">· Dockside stamp</span>`, 'mine');
+    openSheet();
+  }
+
   // ---------- Events ----------
   function reachStop(i, silent) {
     S.reached = i + 1;
     if (silent) return;
+    if (S.away) {
+      logAway(`Reached Stop ${i + 1} · [STOP ${i + 1} REWARD] unlocked`);
+      notify(`Stop ${i + 1} reached`, i < 3 ? `The ship you boarded is heading for Stop ${i + 2}. ${fmt(TOTAL - S.elapsed)} left.` : `Final leg to Stream PB. ${fmt(TOTAL - S.elapsed)} left.`, '', 'progress');
+    }
     const f = flagEls[i];
     f.classList.remove('pop'); void f.getBBox(); f.classList.add('pop');
     vtoast(`Stop ${i + 1} reached`);
@@ -637,7 +907,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     S.stampEarned = true;
     if (silent) return;
     evt(`<b>You</b> boarded as a passenger <span class="dim">· ${LEVELS[S.myLevel].name} stamp earned</span>`, 'mine');
-    toast(`Stamp earned · ${LEVELS[S.myLevel].name}`);
+    toast(`${LEVELS[S.myLevel].name} stamp earned · we'll tell you how it ends`);
   }
 
   function community() {
@@ -652,7 +922,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       const n = pick([1, 5, 5, 10]);
       amt = n * 0.0035;
       S.gifted += n; S.aboard += n;
-      if (n >= 5) evt(`<b style="color:${u[1]}">${u[0]}</b> bought ${n} tickets for new riders <em>· Gifter's Seal</em>`, 'gift');
+      if (n >= 5) { evt(`<b style="color:${u[1]}">${u[0]}</b> bought ${n} tickets for new riders <em>· Gifter's Seal</em>`, 'gift'); if (S.awayLog.length < 5) logAway(`${u[0]} gifted ${n} tickets to new riders`); }
       else evt(`<b style="color:${u[1]}">${u[0]}</b> gifted a ticket <span class="dim">· 1 new passenger boarded</span>`);
     } else if (r < 0.88) {
       amt = 0.014;
@@ -705,8 +975,17 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       evt(`<em>Arrived at Stream PB</em> · ${num(S.aboard)} passengers made the trip`, 'gift');
       setTimeout(() => chatMsg(USERS[0], 'WE MADE IT'), 400);
       setTimeout(() => chatMsg(USERS[1], 'postcard secured'), 900);
+      if (S.stampEarned) {
+        inboxAdd({ kind: 'postcard', title: 'Postcard from Stream PB', sub: `${num(S.aboard)} passengers · 4 of 4 stops` });
+        if (S.myLevel !== S.prevLevel) inboxAdd({ kind: 'stamp', title: `Stamp leveled up: ${LEVELS[S.prevLevel].name} → ${LEVELS[S.myLevel].name}`, sub: 'The ship arrived at Stream PB' });
+      }
+      if (S.away) {
+        logAway(`<b>Arrived at Stream PB</b> with ${num(S.aboard)} passengers`);
+        if (S.myLevel !== S.prevLevel) logAway(`Your stamp went from ${LEVELS[S.prevLevel].name} to <b>${LEVELS[S.myLevel].name}</b>`);
+        notify('Arrived at Stream PB', `${num(S.aboard)} passengers made it, you included. Your stamp is now ${LEVELS[S.myLevel].name} and your postcard is in your passport.`, 'postcard', 'progress');
+      }
     }
-    openSheet();
+    if (!S.away && !suppressSheet) openSheet();
   }
 
   function layover(silent) {
@@ -714,6 +993,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     S.anchorPos = S.reached ? STOPS[S.reached - 1] : 0;
     tray.hidden = true;
     if (!silent) {
+      const where = S.reached ? `Stop ${S.reached}` : 'the dock';
+      if (S.stampEarned) inboxAdd({ kind: 'layover', title: `Layover stamp · ${where}`, sub: 'Saved. The trip continues next stream' });
+      logAway(`Time ran out. The ship anchored at ${where}`);
+      notify(`Anchored at ${where}`, `Time ran out, but your stamp is saved. The trip continues next stream from ${where}.`, '', 'progress');
       evt(`<b>[STREAMER]</b>: we finish this trip next stream, same destination`, 'streamer');
       setTimeout(() => chatMsg(USERS[0], 'so close'), 700);
       setTimeout(() => chatMsg(USERS[2], 'wait I still got a stamp?'), 1500);
@@ -726,8 +1009,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     $('arrAboard').textContent = num(S.aboard);
     $('pcMeta').textContent = `Oct 19 · 4 of 4 stops · ${num(S.aboard)} aboard`;
     $('peakTs').textContent = `PEAK · ${fmt(S.peakAt || 141)} IN`;
-    $('pcBadge').textContent = S.firstClass ? 'TIER 2+' : LEVELS[S.myLevel].name.toUpperCase();
-    $('levelText').textContent = !S.stampEarned
+    $('pcBadge').textContent = S.dockStamp ? 'DOCKSIDE' : S.firstClass ? 'TIER 2+' : LEVELS[S.myLevel].name.toUpperCase();
+    $('levelText').textContent = S.dockStamp
+      ? 'You collected this postcard at the dock. Your Dockside stamp is in your passport.'
+      : !S.stampEarned
       ? 'Every stamp from this trip went up a level. Stay 30s next voyage to start your own.'
       : S.prevLevel === 4
         ? 'Every stamp from this trip went up a level. Yours was already a Postcard, so it turned gold.'
@@ -816,6 +1101,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
           <div>[OTHER CHANNEL B]<span>1 stamp</span></div>
           <div>[OTHER CHANNEL C]<span>1 stamp · 1 layover</span></div>
         </div>`;
+    } else if (ppTab === 'inbox') {
+      const ico = (k) => k === 'postcard'
+        ? `<svg viewBox="0 0 34 34"><rect x="3" y="7" width="28" height="20" rx="2" fill="#e9e6f2"/><rect x="21" y="10" width="7" height="6" fill="#9147ff"/><path d="M7 14h10M7 18h8" stroke="#6b6b75" stroke-width="1.5"/></svg>`
+        : `<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="${k === 'stamp' ? '#2b1d4f' : 'none'}" stroke="${k === 'stamp' ? '#9147ff' : '#8f8f99'}" stroke-width="2" ${k === 'stamp' ? '' : 'stroke-dasharray="3 3"'}/><text x="17" y="20" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.5" font-weight="800" fill="#efeff1">${k === 'stamp' ? '+1' : k === 'dock' ? 'DOCK' : 'STOP'}</text></svg>`;
+      body.innerHTML = inbox.length
+        ? `<div class="pp-sum">Delivered to your passport, even when you've left the stream</div>
+           <div class="inbox">${inbox.map((i) => `<div class="ibx ${i.read ? '' : 'unread'}">${ico(i.kind)}<div class="tx"><b>${i.title}</b><small>${i.sub}</small></div><span>${ago(i.at)}</span></div>`).join('')}</div>`
+        : `<div class="empty">Nothing here yet.<br>Postcards and stamp updates land here when a voyage you boarded ends, even if you left early.</div>`;
+      inbox.forEach((i) => { i.read = true; });
     } else {
       body.innerHTML = S.outcome === 'arrived'
         ? `<div class="pp-sum">1 postcard</div><div class="postcard" style="margin:0"><div class="frame"><span>AUTO-CAPTURED PEAK FRAME</span></div><div class="pc-body"><div class="pc-top"><b>Postcard from Stream PB</b><span class="pill">${S.firstClass ? 'TIER 2+' : LEVELS[S.myLevel].name.toUpperCase()}</span></div><div class="pc-meta">Oct 19 · 4 of 4 stops · ${num(S.aboard)} aboard</div><div class="sig">[STREAMER SIGNATURE / VOICE LINE]</div></div></div>`
@@ -823,6 +1117,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     }
   }
   function currentTripStamp() {
+    if (S.dockStamp) return { kind: 'layover', extra: 'DOCK', name: 'Dockside', date: 'Oct 19', fresh: true };
     if (!S.stampEarned) return null;
     if (S.outcome === 'layover') return { kind: 'layover', extra: S.reached ? `STOP ${S.reached}` : 'DOCK', name: 'Layover', date: 'Unfinished', fresh: true };
     if (S.outcome === 'arrived') {
@@ -831,7 +1126,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     }
     return { kind: S.myLevel, name: LEVELS[S.myLevel].name, date: 'Sailing now', fresh: true };
   }
-  function openPassport() {
+  function openPassport(tab) {
+    if (tab) { ppTab = tab; document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-selected', x.dataset.tab === tab)); }
     closeSheet(); tray.hidden = true;
     renderPassport();
     $('passport').classList.add('open');
@@ -844,11 +1140,17 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function tick(t) {
     const real = Math.min(0.25, (t - last) / 1000);
     last = t;
-    const dt = real * S.speed;
+    const dt = real * S.speed * (S.away ? 4 : 1);
+    S.hornCd = Math.max(0, S.hornCd - real);
+    if (S.dock && !S.dock.done && !S.paused && S.dock.left > 0) {
+      S.dock.left -= dt; S.stay += dt;
+      if (S.stay >= STAY) collectDock(); else if (S.dock.left <= 0) S.phaseKey = null;
+    }
     if (!S.paused && !S.outcome) {
       S.elapsed += dt;
-      S.stay += dt;
+      if (!S.away) S.stay += dt;
       const ph = phase();
+      if (ph !== S.lastPh) { if (ph === 'lastcall' && S.lastPh === 'transit') onLastCall(); S.lastPh = ph; }
       if (S.elapsed >= S.nextEvt && ph !== 'boarding') {
         community();
         S.nextEvt += rand(2, 3.6) / (ph === 'lastcall' ? 1.5 : 1);
@@ -876,6 +1178,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     drawShip();
     renderCard();
     updateLive();
+    renderExtras();
     requestAnimationFrame(tick);
   }
 
@@ -889,7 +1192,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     const keepLevel = S.myLevel, keepFirst = S.firstClass, speed = S.speed;
     freshState();
     S.speed = speed; S.myLevel = keepLevel; S.firstClass = keepFirst;
-    closeSheet(); closePassport(); tray.hidden = true;
+    closeSheet(); closePassport(); closeAway(); tray.hidden = true;
     const setAt = (elapsed, stay, p) => { S.elapsed = elapsed; S.stay = stay; S.p = p; S.disp = p; S.nextEvt = Math.max(BOARD + 1, elapsed + 1); S.nextMsg = elapsed + 0.5; };
     switch (state) {
       case 'boarding': setAt(2, 12, 0); S.myLevel = 0; S.firstClass = false; seedChat('boarding', 4);
@@ -904,6 +1207,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       case 'layover': case 'passport': setAt(TOTAL, 180, 0.66); S.aboard = 371; S.gifted = 30; S.viewers = 4377; seedChat('transit', 4); break;
     }
     for (let i = 0; i < 4; i++) if (S.disp >= STOPS[i]) reachStop(i, true);
+    // A first-timer jumping into the middle of a voyage has only just arrived
+    if (viewer.newcomer && (state === 'transit' || state === 'lastcall')) { S.stay = 3; S.myLevel = 0; S.firstClass = false; }
     if (S.stay >= STAY) earnStamp(true);
     S.postMsgs = 99;
     if (state === 'arrival') arrive(true);
@@ -915,7 +1220,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function restart() {
     const speed = S.speed;
     freshState(); S.speed = speed; S.postMsgs = 0;
-    closeSheet(); closePassport(); tray.hidden = true;
+    closeSheet(); closePassport(); closeAway(); tray.hidden = true;
     msgs.innerHTML = '';
     chatMsg(USERS[0], "we're actually doing it lol", false);
     chatMsg(USERS[1], 'all aboard', false);
@@ -934,12 +1239,19 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (k === 'passport') openPassport();
     if (k === 'postcard') openSheet();
     if (k === 'notify') { S.notify = !S.notify; S.phaseKey = null; toast(S.notify ? 'We’ll notify you when the next trip departs' : 'Notification off'); }
+    if (k === 'horn') soundHorn();
+    if (k === 'newbieClose') { S.newbieClosed = true; }
+    if (k === 'return') returnToStream(u.dataset.go);
+    if (k === 'recapClose') { S.recap = null; renderRecap(); }
+    if (k === 'recapPostcard') { S.recap = null; renderRecap(); openSheet(); }
+    if (k === 'ppInbox') openPassport(inbox.some((i) => !i.read) ? 'inbox' : null);
     if (k === 'remind') { S.remind = !S.remind; renderPassport(); toast(S.remind ? 'Reminder set for next stream' : 'Reminder removed'); }
   });
   function openTray() {
     const ph = phase();
     if (ph === 'arrived' || ph === 'layover') { toast('This voyage has ended'); return; }
     tray.innerHTML = `<div class="eyebrow"><span>FUEL THE VOYAGE</span><span style="color:var(--accent-ink)">${Math.ceil((DEST - S.p) / DEST * 100)}% to go</span></div>
+      <button class="act" data-ui="horn" data-horn style="flex-direction:row;justify-content:center;align-items:center;gap:8px">${HORN_ICON}<strong>Sound the horn</strong><small>Free</small></button>
       <div class="btns three">${actionsHTML()}</div><div class="note">Prototype: nothing is charged. Each option moves the ship and levels your stamp.</div>`;
     tray.hidden = false;
   }
@@ -950,7 +1262,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     e.preventDefault();
     const v = $('chatInput').value.trim();
     if (!v) return;
-    addLine(`<b style="color:var(--accent-ink)">you</b>: ${esc(v)}`, 'msg');
+    addLine(`${viewer.newcomer ? '<span class="tag new">FIRST VOYAGE</span>' : ''}<b style="color:var(--accent-ink)">you</b>: ${esc(v)}`, 'msg');
     msgs.scrollTop = msgs.scrollHeight;
     $('chatInput').value = '';
   });
@@ -973,7 +1285,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (e.key === 'Escape') { tray.hidden = true; }
   });
   let taps = [];
-  $('chatHead').addEventListener('click', () => { const now = Date.now(); taps = taps.filter((t) => now - t < 600); taps.push(now); if (taps.length >= 3) { taps = []; toggleDebug(); } });
+  $('chatHead').addEventListener('click', (e) => { if (e.target.closest('.pp-btn')) return; const now = Date.now(); taps = taps.filter((t) => now - t < 600); taps.push(now); if (taps.length >= 3) { taps = []; toggleDebug(); } });
   $('dbgClose').addEventListener('click', () => toggleDebug(false));
   dbg.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => jump(b.dataset.jump)));
   dbg.querySelectorAll('[data-speed]').forEach((b) => b.addEventListener('click', () => { S.speed = +b.dataset.speed; syncDebug(); }));
@@ -988,13 +1300,17 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   sel.innerHTML = LEVELS.map((l, i) => `<option value="${i}">${l.name}</option>`).join('');
   sel.addEventListener('change', () => { S.myLevel = +sel.value; S.firstClass = S.myLevel === 4; S.phaseKey = null; });
   $('dbgStamp').addEventListener('click', () => { if (!S.stampEarned) { S.stay = Math.max(S.stay, STAY); earnStamp(); } });
-  $('dbgRestart').addEventListener('click', restart);
+  $('dbgRestart').addEventListener('click', () => { inbox = []; restart(); });
+  dbg.querySelectorAll('[data-viewer]').forEach((b) => b.addEventListener('click', () => { viewer.newcomer = b.dataset.viewer === 'new'; S.newbieClosed = false; newbieKey = null; syncDebug(); }));
+  $('dbgLeave').addEventListener('click', leaveStream);
+  $('dbgLate').addEventListener('click', joinLate);
   $('dbgSurge').addEventListener('click', () => { if (!S.outcome) { push(0.10); evt('<em>Community surge</em> · ship +10%', 'gift'); } });
   function syncDebug() {
     dbg.querySelectorAll('[data-speed]').forEach((b) => b.classList.toggle('on', +b.dataset.speed === S.speed));
     $('dbgPause').textContent = S.paused ? 'Resume' : 'Pause';
     $('dbgPause').classList.toggle('on', S.paused);
     sel.value = S.myLevel;
+    dbg.querySelectorAll('[data-viewer]').forEach((b) => b.classList.toggle('on', (b.dataset.viewer === 'new') === viewer.newcomer));
   }
   if (location.hash === '#debug') toggleDebug(true);
 
