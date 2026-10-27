@@ -1,3 +1,4 @@
+<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hype Voyage Versus</title>
@@ -287,8 +288,31 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .seg button { flex: 1; padding: 7px; border-radius: 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--surface-3); color: var(--text); }
 
+/* ---------- Shared with the base voyage: passport button, fair race, cannon modes, challenges ---------- */
+.chat-head { position: relative; }
+.pp-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
+.pp-btn:hover { background: var(--surface-2); color: var(--text); }
+.fairline { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fairline b { color: var(--text); font-weight: 600; }
+.act.salute { background: #2b2110; border: 1px solid #6b4f12; }
+.act.salute small { color: #f3d27a; }
+.btns.one { grid-template-columns: 1fr; }
+.optnote { font-size: 11.5px; color: var(--faint); line-height: 1.45; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface); border-radius: 8px; padding: 10px 12px; font-size: 13px; text-align: left; width: 100%; }
+.toggle small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+.toggle .knob { width: 36px; height: 20px; border-radius: 10px; background: var(--surface-3); position: relative; flex: none; }
+.toggle .knob::after { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #efeff1; transition: transform .15s; }
+.toggle[aria-checked="true"] .knob { background: var(--accent); }
+.toggle[aria-checked="true"] .knob::after { transform: translateX(16px); }
+.invite-card { display: flex; gap: 12px; align-items: center; background: var(--surface-2); border-radius: 10px; padding: 12px; }
+.invite-card .av { width: 40px; height: 40px; border-radius: 50%; background: #4a3328; flex: none; }
+.invite-card b { display: block; font-size: 14px; }
+.invite-card small { color: var(--muted); font-size: 12px; }
+.linkbtn { color: var(--muted); font-size: 12.5px; font-weight: 600; text-decoration: underline; padding: 4px; }
+.floater.salute { fill: #f3d27a; }
+
 /* ---------- Debug ---------- */
-.debug { position: fixed; top: 12px; right: 12px; width: 270px; max-width: calc(100vw - 24px); background: rgba(24,24,27,.97); border: 1px solid #45454f; border-radius: 10px; padding: 12px; z-index: 100; font-size: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
+.debug { position: fixed; top: 56px; right: 12px; width: 270px; max-width: calc(100vw - 24px); background: rgba(24,24,27,.97); border: 1px solid #45454f; border-radius: 10px; padding: 12px; z-index: 100; font-size: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
 .debug header { display: flex; justify-content: space-between; align-items: center; font-weight: 800; letter-spacing: .04em; font-size: 11px; color: var(--accent-ink); }
 .debug .grp { display: flex; flex-direction: column; gap: 6px; }
 .debug label { color: var(--muted); font-size: 11px; font-weight: 600; }
@@ -299,8 +323,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .debug .hint, .debug .live { color: var(--faint); font-size: 10.5px; line-height: 1.4; font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  :root:not(.motion-full) *, :root:not(.motion-full) *::before, :root:not(.motion-full) *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+.rm *, .rm *::before, .rm *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 </style>
 
 <div class="app" id="app">
@@ -337,7 +362,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   </div>
 
   <section class="chat">
-    <div class="chat-head" id="chatHead">STREAM CHAT</div>
+    <div class="chat-head" id="chatHead">STREAM CHAT
+      <button class="pp-btn" data-ui="passport" aria-label="Open your passport">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="2" width="11" height="14" rx="1.5"/><circle cx="9" cy="8" r="2.6"/><path d="M6.5 12.8h5"/></svg>
+      </button>
+    </div>
     <div class="phase-slot" id="phaseSlot"></div>
     <div class="messages" id="messages" aria-live="polite"></div>
     <div class="inputbar">
@@ -390,6 +419,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       <button data-jump="defeat">Defeat</button>
     </div>
   </div>
+  <div class="grp"><label>Challenges</label>
+    <div class="bs"><button id="dbgIncoming2">Incoming challenge</button><button id="dbgDecline">Rival will decline</button></div>
+  </div>
   <div class="grp"><label>Trigger</label>
     <div class="bs">
       <button id="dbgIncoming">Rival broadside</button>
@@ -405,7 +437,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   <div class="hint">Press D to toggle, or triple-tap STREAM CHAT. Chest loading lasts 0:45; the race 2:30, with the final 30s as the final stretch.</div>
 </div>
 
-<script>
+<script type="module">
+import * as HV from './voyage-shared.js';
 (() => {
   // ---------- Config ----------
   const LOAD = 45, FINAL = 30, DEST = 0.95;
@@ -441,11 +474,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   const PENNANTS = ['#bf94ff', '#ffd166', '#ff5c5c', '#59c3ff'];
   const WAKES = [{ c: '#9147ff' }, { c: '#59c3ff' }, { c: '#ff5c8a' }, { c: '#e0b44c', locked: 'Win 3 races to unlock the gold wake' }];
   const EMBLEMS = ['none', 'star', 'crown', 'bolt', 'heart', 'initial'];
+  // Each rival has its own cannon setting; when the two channels differ, the gentler one wins
   const RIVALS = [
-    { name: '[RIVAL]', meta: 'Live · 5.3K viewers · 4 voyages won', rec: true },
-    { name: '[RIVAL 2]', meta: 'Live · 2.1K viewers · new to Versus' },
-    { name: '[RIVAL 3]', meta: 'Live · 9.8K viewers · on a 3-race streak' },
+    { name: '[RIVAL]', meta: 'Live · 5.3K viewers · 4 voyages won', rec: true, viewers: 5300, cannons: 'on' },
+    { name: '[RIVAL 2]', meta: 'Live · 2.1K viewers · new to Versus', viewers: 2100, cannons: 'cosmetic' },
+    { name: '[RIVAL 3]', meta: 'Live · 9.8K viewers · on a 3-race streak', viewers: 9800, cannons: 'on' },
   ];
+  const MY_VIEWERS = 5120;
+  const LEVELS = ['Witness', 'Inked', 'Sticker', "Gifter's Seal", 'Moment Card'];
   const USERS = [['nova_k', '#ff7f50'], ['pixel_tess', '#3d9bff'], ['dev.0', '#4fd18b'], ['kel_r', '#e6b422'], ['jun0', '#ff6fb5'], ['maya_w', '#a77bff'], ['ari_m', '#ff9b3d'], ['jordan_23', '#59c3ff'], ['tomo', '#9be564'], ['lux.fm', '#ff5c5c']];
   const CHAT = {
     loading: ['put the emote in', 'GOLD CHEST OR BUST', 'we are taking their sticker', 'load it up', 'yes on the emote', 'their chest looks heavy', 'what do we win??', 'nervous ngl'],
@@ -455,8 +491,20 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     defeat: ['gg', 'rematch!!', 'so close', 'next time we bring more powder', 'their cannons were insane'],
   };
 
-  const cfg = { hull: 'sloop', hullColor: '#efeff1', sail: '#9147ff', emblem: 'star', pennant: '#bf94ff', wake: '#9147ff', name: 'The Night Owl' };
-  const RIVAL_CFG = { hull: 'galleon', hullColor: '#2a2a33', sail: '#ff7a45', emblem: 'bolt', pennant: '#ffd166', wake: '#ff7a45' };
+  // Our ship is the one built in the Studio; changes here save back to it
+  const channel = HV.channel();
+  const cfg = channel.ship;
+  const V = channel.versus;
+  function saveChannel() { const c = HV.channel(); c.ship = { ...cfg }; c.auto = false; c.versus = { ...V }; HV.saveChannel(c); }
+  const RIVAL_CFG = { hull: 'galleon', hullColor: '#2a2a33', sail: '#ff7a45', emblem: 'bolt', pennant: '#ffd166', wake: '#ff7a45', figurehead: 'none' };
+  const RANK = { off: 0, cosmetic: 1, on: 2 };
+  const cannonMode = () => [V.cannons, RIVALS[setup.rival].cannons].sort((a, b) => RANK[a] - RANK[b])[0];
+  // Fair race: each chat's progress is scaled by audience size, so Bits from a small chat go further
+  function fair(k) {
+    if (!V.fair) return 1;
+    const f = Math.max(0.6, Math.min(1.6, Math.sqrt(RIVALS[setup.rival].viewers / MY_VIEWERS)));
+    return k === 'me' ? f : 1 / f;
+  }
   const setup = { picks: new Set(['sticker', 'postcard', 'sail']), custom: [], rival: 0, length: 150 };
 
   // ---------- State ----------
@@ -467,7 +515,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       me: { p: 0, disp: 0, slow: 0, facing: 1 }, rv: { p: 0, disp: 0, slow: 0, facing: 1 },
       keg: 0, kegCrew: new Set(), fireCd: 0, myDoub: 1800, rvDoub: 3400, myAdds: 0,
       poll: { yes: 54, voted: null }, nextMe: 1, nextRv: 1.2, nextRvFire: 18, nextKeg: 3, nextSolo: 26, nextMsg: 0.6, nextDoub: 1.5,
-      viewers: 5120, cardKey: null, shots: [], shotsByMe: 0, hitsOnRv: 0, hitsOnMe: 0, sheetShown: false, bonusIn: false, postMsgs: 0,
+      viewers: 5120, cardKey: null, shots: [], shotsByMe: 0, hitsOnRv: 0, hitsOnMe: 0, sheetShown: false, bonusIn: false, postMsgs: 0, myLevel: 0,
     });
   }
 
@@ -513,31 +561,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (type === 'initial') return `<text ${t} y="1.9" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="5.4" fill="${fill}">S</text>`;
     return '';
   }
-  function shipArt(c) {
-    const light = c.sail === '#efeff1';
-    const ef = light ? '#2a2a33' : 'rgba(255,255,255,.92)';
-    const hs = `stroke="rgba(255,255,255,.4)" stroke-width=".6"`;
-    if (c.hull === 'galleon') return `
-      <line x1="-3" y1="-17" x2="-3" y2="-2" stroke="#d8d8de" stroke-width="1"/><line x1="5" y1="-14" x2="5" y2="-2" stroke="#d8d8de" stroke-width="1"/>
-      <path d="M-3 -17 L-8 -15.6 L-3 -14.4Z" fill="${c.pennant}"/>
-      <path d="M-7.5 -14 Q-3 -12.6 1.5 -14 L1.5 -5 Q-3 -3.6 -7.5 -5 Z" fill="${c.sail}"/>
-      <path d="M2.2 -11.5 Q5 -10.6 8.2 -11.5 L8.2 -4.5 Q5 -3.6 2.2 -4.5 Z" fill="${c.sail}" opacity=".8"/>
-      ${emblem(c.emblem, -3, -9.4, .85, ef)}
-      <path d="M-12 -2 L12 -2 L9 4 L-9 4 Z" fill="${c.hullColor}" ${hs}/><path d="M-12 -2 L-12 -5.5 L-6.5 -5.5 L-6.5 -2Z" fill="${c.hullColor}" ${hs}/>`;
-    if (c.hull === 'longship') return `
-      <line x1="0" y1="-18" x2="0" y2="-1" stroke="#d8d8de" stroke-width="1"/>
-      <path d="M0 -18 L-5 -16.6 L0 -15.2Z" fill="${c.pennant}"/>
-      <path d="M-6.5 -14.5 L6.5 -14.5 L6.5 -4 L-6.5 -4Z" fill="${c.sail}"/>
-      ${emblem(c.emblem, 0, -9.2, .95, ef)}
-      <path d="M-13 -6 Q-11 3.5 -4 3.5 L4 3.5 Q11 3.5 13 -6 Q8 -1.5 0 -1.5 Q-8 -1.5 -13 -6Z" fill="${c.hullColor}" ${hs}/>`;
-    return `
-      <line x1="0" y1="-17" x2="0" y2="-1" stroke="#d8d8de" stroke-width="1.1"/>
-      <path d="M0 -17 L-5 -15.6 L0 -14.2Z" fill="${c.pennant}"/>
-      <path d="M0.8 -14 L0.8 -3 L8.5 -3 Z" fill="${c.sail}"/>
-      <path d="M-0.8 -11 L-0.8 -3 L-6 -3 Z" fill="${c.sail}" opacity=".75"/>
-      ${emblem(c.emblem, 3.4, -6.2, .62, ef)}
-      <path d="M-9 -1.5 L9 -1.5 L6 3.5 L-6 3.5 Z" fill="${c.hullColor}" ${hs}/>`;
-  }
+  const shipArt = (c) => HV.shipArt(c);
   function mountShip(k, c) {
     const l = LANE[k];
     l.g.innerHTML = `<g class="flip"><g class="hitwrap"><g class="ship-bob">${shipArt(c)}</g></g></g>
@@ -618,14 +642,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
   function renderCard() {
     const v = view();
-    const key = [v, S.poll.voted, setup.picks.size, S.bonusIn].join('|');
+    const key = [v, S.poll.voted, setup.picks.size, S.bonusIn, setup.rival, V.cannons, V.fair].join('|');
     if (key === S.cardKey) return;
     S.cardKey = key;
     let h = '';
     if (v === 'loading') {
       const items = myItems();
       h = `<div class="card">
-        <div class="eyebrow"><span>LOADING THE CHESTS</span><span>LOCKS IN <span data-k="lock"></span></span></div>
+        <div class="eyebrow"><span>NOW BOARDING · LOAD THE CHEST</span><span>LOCKS IN <span data-k="lock"></span></span></div>
         <div class="chests">
           <div class="chest me"><div class="top" data-k-html="myChestArt"></div>
             <ul>${items.map((i) => `<li class="${i.voted ? 'voted' : ''}">${icon(i.icon)}<span>${esc(i.name)}</span></li>`).join('')}</ul></div>
@@ -647,29 +671,38 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
         </div>
         <div class="duel"><div class="bar"><i data-w="me"></i></div><div class="bar rv"><i data-w="rv"></i></div></div>
         <button class="stake" data-ui="chests"><span>Winner takes the other chest · <b data-k="stake"></b></span><span class="go">View</span></button>
-        <div class="btns">
-          <button class="act fire" data-act="fire"><strong>Fire cannon</strong><small data-k="fireSub"></small></button>
-          <button class="act" data-act="keg"><strong>Load the keg</strong><small>100 Bits · together</small></button>
+        ${fairHTML()}
+        <div class="btns ${cannonMode() === 'off' ? 'one' : ''}">
+          ${cannonMode() === 'on' ? `<button class="act fire" data-act="fire"><strong>Fire cannon</strong><small data-k="fireSub"></small></button>`
+            : cannonMode() === 'cosmetic' ? `<button class="act salute" data-act="fire"><strong>Fire a salute</strong><small data-k="fireSub"></small></button>` : ''}
+          <button class="act" data-act="keg"><strong>${cannonMode() === 'off' ? 'Fill the sails' : 'Load the keg'}</strong><small>100 Bits · together</small></button>
         </div>
-        <div class="keg"><div class="mrow"><span>Powder keg · <span data-k="crew"></span></span><b data-k="keg"></b></div><div class="bar rv"><i data-w="keg"></i></div></div>
+        <div class="keg"><div class="mrow"><span>${cannonMode() === 'off' ? 'Sail fund' : 'Powder keg'} · <span data-k="crew"></span></span><b data-k="keg"></b></div><div class="bar rv"><i data-w="keg"></i></div></div>
       </div>`;
     } else if (v === 'victory' || v === 'defeat') {
       const win = v === 'victory';
-      h = `<div class="card"><div class="ttl">${win ? `We took [RIVAL]'s chest` : `[RIVAL] took the race`}</div>
+      h = `<div class="card"><div class="eyebrow"><span>${win ? 'ARRIVED FIRST' : 'ARRIVED SECOND'}</span></div><div class="ttl">${win ? `We took [RIVAL]'s chest` : `[RIVAL] took the race`}</div>
         <div class="sub">${win ? `${RIVAL_ITEMS.length} prizes are headed to this chat.` : `Our chest sails to their chat. You keep your Challenger stamp.`}</div>
         <div class="btns"><button class="btn btn-ghost" data-ui="result">${win ? 'See the loot' : 'See what we lost'}</button><button class="btn btn-primary" data-ui="${win ? 'clip' : 'rematch'}">${win ? 'Share the clip' : (S.rematch ? 'Rematch requested' : 'Vote rematch')}</button></div></div>`;
     }
     slot.innerHTML = h;
   }
 
+  function fairHTML() {
+    const r = RIVALS[setup.rival], m = cannonMode();
+    const label = { on: 'Cannons on', cosmetic: 'Salutes only', off: 'Cannons off' }[m];
+    return `<div class="fairline"><span>${V.fair ? `Fair race · our Bits count <b>×${fair('me').toFixed(2)}</b>` : 'Fair race off'}</span><span>${label}${m !== V.cannons ? ` (set by ${r.name})` : ''}</span></div>`;
+  }
+
   function updateLive() {
     const v = view();
     let t = '', cls = '';
-    if (v === 'loading') t = `VERSUS · CHESTS LOCK IN ${fmt(LOAD - S.t)}`;
-    else if (v === 'race') t = `VERSUS RACE · ${fmt(remaining())} LEFT`;
-    else if (v === 'final') { t = `FINAL STRETCH · ${fmt(remaining())}`; cls = 'final'; }
-    else if (v === 'victory') { t = 'VICTORY · CHEST PLUNDERED'; cls = 'win'; }
-    else if (v === 'defeat') { t = '[RIVAL] WINS THE RACE'; cls = 'lose'; }
+    // Same state names as a regular voyage: Now boarding, In transit, Last call, Arrived
+    if (v === 'loading') t = `NOW BOARDING · CHESTS LOCK IN ${fmt(LOAD - S.t)}`;
+    else if (v === 'race') t = `IN TRANSIT · VERSUS · ${fmt(remaining())} LEFT`;
+    else if (v === 'final') { t = `LAST CALL · ${fmt(remaining())}`; cls = 'final'; }
+    else if (v === 'victory') { t = 'ARRIVED FIRST · CHEST WON'; cls = 'win'; }
+    else if (v === 'defeat') { t = 'ARRIVED SECOND · CHEST LOST'; cls = 'lose'; }
     else if (v === 'quarters') t = 'SHIPYARD · SETTING UP';
     if (chip.textContent !== t) chip.textContent = t;
     chip.className = 'chip ' + cls;
@@ -683,7 +716,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       doub: num(S.myDoub) + ' Bits',
       mePct: pct(S.me), rvPct: pct(S.rv), meSt: st(S.me, S.rv), rvSt: st(S.rv, S.me),
       stake: `${myItems().length + RIVAL_ITEMS.length} prizes`,
-      fireSub: S.fireCd > 0 ? `Reloading ${Math.ceil(S.fireCd)}s` : `${SOLO.bits} Bits · solo`,
+      fireSub: S.fireCd > 0 ? `Reloading ${Math.ceil(S.fireCd)}s` : cannonMode() === 'cosmetic' ? `${SOLO.bits} Bits · us +${Math.round(SOLO.knock * fair('me') * 100)}%` : `${SOLO.bits} Bits · solo`,
       crew: `${S.kegCrew.size} crew loading`, keg: `${num(S.keg)} / ${num(BROADSIDE.bits)}`,
     };
     slot.querySelectorAll('[data-k]').forEach((el) => { const val = vals[el.dataset.k]; if (val !== undefined && el.textContent !== val) el.textContent = val; });
@@ -742,6 +775,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function land(s) {
     if (!isRacing()) return;
     const spec = s.kind === 'broadside' ? BROADSIDE : SOLO;
+    if (cannonMode() === 'cosmetic') {
+      // Salutes burst over the other ship; the Bits already pushed the firing ship forward
+      const b = at(s.to, S[s.to].disp);
+      const tx = document.createElementNS(NS, 'text');
+      tx.setAttribute('x', b.x); tx.setAttribute('y', b.y - 20); tx.setAttribute('class', 'floater salute');
+      tx.textContent = s.from === 'me' ? 'SALUTE FROM US' : 'SALUTE';
+      fx.appendChild(tx); setTimeout(() => tx.remove(), 1300);
+      return;
+    }
     const T = S[s.to];
     T.p = Math.max(0, T.p - spec.knock);
     T.slow = Math.max(T.slow, spec.slow);
@@ -758,8 +800,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   }
 
   function fireSolo(mine, who) {
-    if (!isRacing()) return;
+    if (!isRacing() || cannonMode() === 'off') return;
     launch('me', 'solo', who);
+    if (cannonMode() === 'cosmetic') {
+      S.me.p = Math.min(DEST, S.me.p + SOLO.knock * fair('me'));
+      if (mine) { S.fireCd = 4; S.shotsByMe++; }
+      evt(`<b ${mine ? '' : `style="color:${who[1]}"`}>${mine ? 'You' : who[0]}</b> fired a salute <em>· ${SOLO.bits} Bits · our ship +${Math.round(SOLO.knock * fair('me') * 100)}%</em>`, mine ? 'mine boom' : 'boom');
+      return;
+    }
     if (mine) {
       S.fireCd = 4; S.shotsByMe++;
       evt(`<b>You</b> fired a cannon <em>· ${SOLO.bits} Bits · [RIVAL] −${SOLO.knock * 100}%, slowed ${SOLO.slow}s</em>`, 'mine boom');
@@ -775,12 +823,19 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (S.keg >= BROADSIDE.bits) {
       const crew = S.kegCrew.size, you = S.kegCrew.has('you');
       S.keg = 0; S.kegCrew = new Set();
+      if (cannonMode() !== 'on') {
+        // Without cannons the pooled Bits fill our own sails
+        S.me.p = Math.min(DEST, S.me.p + BROADSIDE.knock * fair('me'));
+        if (cannonMode() === 'cosmetic') launch('me', 'broadside');
+        evt(`<span class="tag">${cannonMode() === 'off' ? 'FULL SAIL' : 'GRAND SALUTE'}</span>${crew} crew${you ? ' (including you)' : ''} filled the ${cannonMode() === 'off' ? 'sail fund' : 'keg'} <em>· our ship +${Math.round(BROADSIDE.knock * fair('me') * 100)}%</em>`, 'boom');
+        return;
+      }
       launch('me', 'broadside');
       evt(`<span class="tag">BROADSIDE</span>${crew} crew${you ? ' (including you)' : ''} filled the keg <em>· [RIVAL] −${BROADSIDE.knock * 100}%, slowed ${BROADSIDE.slow}s</em>`, 'boom');
     }
   }
   function rivalFires(kind) {
-    if (!isRacing()) return;
+    if (!isRacing() || cannonMode() !== 'on') return;
     kind = kind || (Math.random() < 0.55 ? 'solo' : 'broadside');
     launch('rv', kind);
     const spec = kind === 'broadside' ? BROADSIDE : SOLO;
@@ -796,8 +851,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       toast('Chest loaded'); return;
     }
     if (!isRacing()) { toast('The race is over'); return; }
-    const amt = { cheer: 0.03, gift: 0.05, first: 0.08 }[kind];
+    const amt = { cheer: 0.03, gift: 0.05, first: 0.08 }[kind] * fair('me');
     S.me.p = Math.min(DEST, S.me.p + amt);
+    // Same stamp ladder as a regular voyage; it lands in the passport with a VS mark
+    S.myLevel = Math.max(S.myLevel, { cheer: 1, gift: 3, first: 4 }[kind]);
     const label = { cheer: 'cheered 100 Bits', gift: 'bought 5 tickets for new riders', first: 'upgraded to Tier 2' }[kind];
     evt(`<b>You</b> ${label} <em>· our ship +${Math.round(amt * 100)}%</em>`, 'mine');
     toast(`Our ship +${Math.round(amt * 100)}%`);
@@ -832,6 +889,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       evt(win ? `<em>[STREAMER] crossed first</em> · ${S.hitsOnRv} hits landed on [RIVAL]` : `<em>[RIVAL] crossed first</em> · we landed ${S.hitsOnRv} hits`, win ? 'boom' : 'incoming');
     }
     S.nextMsg = 0.8; S.postMsgs = 0;
+    HV.addStamp({ id: 'battle-' + Date.now(), mode: 'battle', kind: win ? 'victor' : 'challenger', name: win ? 'Victor' : 'Challenger', vs: RIVALS[setup.rival].name });
+    if (S.myLevel) HV.addStamp({ id: 'ladder-versus', mode: 'ladder', level: S.myLevel, name: LEVELS[S.myLevel] });
     openResult();
   }
 
@@ -842,12 +901,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     const items = win ? RIVAL_ITEMS : myItems();
     const tier = tierOf(win ? S.rvDoub : S.myDoub);
     sheet.innerHTML = `<div class="grab"></div>
-      <div class="sheet-head ${win ? '' : 'lose'}"><div class="eyebrow">${win ? 'VICTORY · CHEST PLUNDERED' : 'DEFEAT · CHEST LOST'}</div>
+      <div class="sheet-head ${win ? '' : 'lose'}"><div class="eyebrow">${win ? 'ARRIVED FIRST · CHEST PLUNDERED' : 'ARRIVED SECOND · CHEST LOST'}</div>
         <h2>${win ? "[RIVAL]'s chest is ours" : '[RIVAL] crossed first'}</h2>
         <p>${win ? `${TIERS[tier].name} chest · ${items.length} prizes for this chat` : `Our ${TIERS[tier].name.toLowerCase()} chest sails to their chat`}</p></div>
       <div class="bigchest ${win ? 'opening' : 'sailing'}">${chestArt(tier)}</div>
       <div class="loot">${items.map((i, n) => `<div style="animation-delay:${0.7 + n * 0.12}s">${icon(i.icon)}<span>${esc(i.name)}<small>${esc(win ? i.desc : 'Goes to [RIVAL]’s chat')}</small></span></div>`).join('')}</div>
-      <div class="keep"><div class="badge">${win ? 'VICTOR' : 'RIVAL'}</div><div>${win ? 'You earned a <b>Victor</b> stamp. Winning a race also lifts your channel stamp one level.' : 'You still earned a <b>Challenger</b> stamp. A rematch keeps both chests on the table.'}</div></div>
+      <div class="keep"><div class="badge">${win ? 'VICTOR' : 'RIVAL'}</div><div>${win ? 'You earned a <b>Victor</b> stamp.' : 'You still earned a <b>Challenger</b> stamp, and a rematch keeps both chests on the table.'}${S.myLevel ? ` Your <b>${LEVELS[S.myLevel]}</b> from this race sits beside your voyage stamps with a VS mark.` : ''} <button class="linkbtn" data-ui="passport">Open passport</button></div></div>
       <div class="btns"><button class="btn btn-ghost" data-ui="closeSheet">Back to chat</button><button class="btn btn-primary" data-ui="${win ? 'clip' : 'rematch'}">${win ? 'Share the clip' : (S.rematch ? 'Rematch requested' : 'Vote rematch')}</button></div>`;
     $('scrim').classList.add('open');
     requestAnimationFrame(() => sheet.classList.add('open'));
@@ -870,7 +929,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function closeSheet() { $('sheet').classList.remove('open'); $('scrim').classList.remove('open'); }
 
   function confetti() {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (HV.reduced()) return;
     const c = $('confetti'), app = $('app'), dpr = devicePixelRatio || 1;
     const W = app.clientWidth, H = app.clientHeight;
     c.width = W * dpr; c.height = H * dpr;
@@ -911,10 +970,16 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       body.innerHTML = `
         <div class="rivals">${RIVALS.map((r, i) => `<button class="rival" data-rival="${i}" aria-pressed="${setup.rival === i}"><div class="av"></div><div class="tx"><b>${r.name}${r.rec ? ' <span style="color:var(--rival-ink);font-size:11px;font-weight:700">· Good match</span>' : ''}</b><small>${r.meta}</small></div><div class="check"></div></button>`).join('')}</div>
         <div class="opt"><label>RACE LENGTH</label><div class="seg">${[150, 300].map((s) => `<button data-len="${s}" aria-pressed="${setup.length === s}">${fmt(s)}</button>`).join('')}</div></div>
+        <div class="opt"><label>WHO CAN CHALLENGE YOU</label><div class="seg">${[['everyone', 'Everyone'], ['followed', 'Channels I follow'], ['friends', 'Friends only']].map(([k, n]) => `<button data-vset="from" data-v="${k}" aria-pressed="${V.from === k}">${n}</button>`).join('')}</div><div class="optnote">Declining is private. The other streamer only sees “not available right now.”</div></div>
+        <div class="opt"><label>CANNON FIRE</label><div class="seg">${[['on', 'On'], ['cosmetic', 'Cosmetic'], ['off', 'Off']].map(([k, n]) => `<button data-vset="cannons" data-v="${k}" aria-pressed="${V.cannons === k}">${n}</button>`).join('')}</div>
+          <div class="optnote">${RIVALS[setup.rival].name} has cannons ${RIVALS[setup.rival].cannons === 'on' ? 'on' : RIVALS[setup.rival].cannons === 'cosmetic' ? 'set to cosmetic' : 'off'}, so this race uses <b style="color:var(--text)">${{ on: 'cannons', cosmetic: 'salutes', off: 'no cannons' }[cannonMode()]}</b>. The gentler setting always wins.</div></div>
+        <button class="toggle" role="switch" data-vtog="fair" aria-checked="${V.fair}"><span>Fair race<small>${V.fair ? `Our Bits count ×${fair('me').toFixed(2)} against ${RIVALS[setup.rival].name}, sized to each chat` : 'Raw totals: the bigger chat has the edge'}</small></span><span class="knob"></span></button>
         <div class="rules">
           <div><b>How it works.</b> Both chats load their chests for 45 seconds, then the ships race one lap. First across the line wins. If time runs out, the ship further ahead wins.</div>
-          <div><b>Cannon fire.</b> One viewer can fire a solo shot for ${SOLO.bits} Bits: the other ship loses ${SOLO.knock * 100}% and sails at half speed for ${SOLO.slow}s. Smaller gifts fill a shared powder keg; at ${num(BROADSIDE.bits)} Bits it fires a broadside: −${BROADSIDE.knock * 100}% and half speed for ${BROADSIDE.slow}s.</div>
-          <div><b>Spoils.</b> The winning chat gets the other chest. Losing viewers keep a Challenger stamp.</div>
+          ${cannonMode() === 'on' ? `<div><b>Cannon fire.</b> One viewer can fire a solo shot for ${SOLO.bits} Bits: the other ship loses ${SOLO.knock * 100}% and sails at half speed for ${SOLO.slow}s. Smaller gifts fill a shared powder keg; at ${num(BROADSIDE.bits)} Bits it fires a broadside: −${BROADSIDE.knock * 100}% and half speed for ${BROADSIDE.slow}s.</div>`
+            : cannonMode() === 'cosmetic' ? `<div><b>Salutes.</b> Firing bursts fireworks over the other ship and never slows it. The ${SOLO.bits} Bits push your own ship forward instead.</div>`
+            : `<div><b>No cannons.</b> Smaller gifts fill a shared sail fund; at ${num(BROADSIDE.bits)} Bits it gives your own ship a burst of speed.</div>`}
+          <div><b>Spoils.</b> The winning chat gets the other chest. Losing viewers keep a Challenger stamp, and stamps from either side land in the same passport as voyage stamps.</div>
         </div>`;
     }
     const n = setup.picks.size + setup.custom.length;
@@ -944,8 +1009,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       S.t += dt;
       const fin = remaining() <= FINAL;
       for (const k of ['me', 'rv']) S[k].slow = Math.max(0, S[k].slow - dt);
-      if (S.t >= S.nextMe) { S.me.p = Math.min(DEST, S.me.p + rand(0.012, 0.021) * (S.me.slow > 0 ? 0.5 : 1)); S.nextMe += rand(1.8, 3); }
-      if (S.t >= S.nextRv) { S.rv.p = Math.min(DEST, S.rv.p + rand(0.013, 0.022) * (S.rv.slow > 0 ? 0.5 : 1)); S.nextRv += rand(1.8, 3); }
+      if (S.t >= S.nextMe) { S.me.p = Math.min(DEST, S.me.p + rand(0.012, 0.021) * fair('me') * (S.me.slow > 0 ? 0.5 : 1)); S.nextMe += rand(1.8, 3); }
+      if (S.t >= S.nextRv) { S.rv.p = Math.min(DEST, S.rv.p + rand(0.013, 0.022) * fair('rv') * (S.rv.slow > 0 ? 0.5 : 1)); S.nextRv += rand(1.8, 3); }
       if (S.t >= S.nextKeg) { addKeg(false, pick(USERS)); S.nextKeg += rand(2.6, 4.6) / (fin ? 1.6 : 1); }
       if (S.t >= S.nextSolo) { fireSolo(false, pick(USERS)); S.nextSolo += rand(20, 32) / (fin ? 1.6 : 1); }
       if (S.t >= S.nextRvFire) { rivalFires(); S.nextRvFire += rand(16, 26) / (fin ? 1.5 : 1); }
@@ -984,10 +1049,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       evt('<span class="tag">CHESTS LOCKED</span>Iron vs Iron <span class="dim">· chat voted the emote loan in</span>', 'boom', false);
     }
     if (state === 'race') {
-      S.t = 52; S.me.p = 0.34; S.rv.p = 0.38; S.keg = 600; ['nova_k', 'dev.0', 'kel_r', 'tomo', 'jun0', 'ari_m'].forEach((n) => S.kegCrew.add(n)); S.rv.slow = 4;
+      S.t = 52; S.me.p = 0.34; S.rv.p = 0.38; S.keg = 600; ['nova_k', 'dev.0', 'kel_r', 'tomo', 'jun0', 'ari_m'].forEach((n) => S.kegCrew.add(n));
       Object.assign(S, { nextMe: 53, nextRv: 53.3, nextKeg: 54, nextSolo: 70, nextRvFire: 60, nextMsg: 52.5 });
-      evt('<b style="color:#4fd18b">dev.0</b> fired a cannon <em>· 500 Bits solo</em>', 'boom', false);
-      evt('<span class="tag rv">INCOMING</span>[RIVAL]\'s chat filled their keg <em>· us −6%, slowed 10s</em>', 'incoming', false);
+      if (cannonMode() === 'on') {
+        S.rv.slow = 4;
+        evt('<b style="color:#4fd18b">dev.0</b> fired a cannon <em>· 500 Bits solo</em>', 'boom', false);
+        evt('<span class="tag rv">INCOMING</span>[RIVAL]\'s chat filled their keg <em>· us −6%, slowed 10s</em>', 'incoming', false);
+      } else evt(`<b style="color:#4fd18b">dev.0</b> ${cannonMode() === 'cosmetic' ? 'fired a salute' : 'cheered 500 Bits'} <em>· our ship +3%</em>`, 'boom', false);
     }
     if (state === 'final') {
       S.t = setup.length - 24; S.me.p = 0.80; S.rv.p = 0.84; S.keg = 800; ['nova_k', 'dev.0', 'kel_r', 'tomo', 'jun0', 'ari_m', 'maya_w', 'lux.fm'].forEach((n) => S.kegCrew.add(n));
@@ -1012,7 +1080,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     const c = t.closest('[data-cfg]');
     if (c) {
       if (c.dataset.lock) { toast(c.dataset.lock); return; }
-      cfg[c.dataset.cfg] = c.dataset.v; mountShip('me', cfg); renderQuarters(); return;
+      cfg[c.dataset.cfg] = c.dataset.v; mountShip('me', cfg); saveChannel(); renderQuarters(); return;
     }
     const p = t.closest('[data-pick]');
     if (p) {
@@ -1024,6 +1092,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     }
     const cu = t.closest('[data-custom]'); if (cu) { setup.custom.splice(+cu.dataset.custom, 1); renderQuarters(); return; }
     const r = t.closest('[data-rival]'); if (r) { setup.rival = +r.dataset.rival; renderQuarters(); return; }
+    const vs = t.closest('[data-vset]'); if (vs) { V[vs.dataset.vset] = vs.dataset.v; saveChannel(); renderQuarters(); return; }
+    const vt = t.closest('[data-vtog]'); if (vt) { V[vt.dataset.vtog] = !V[vt.dataset.vtog]; saveChannel(); renderQuarters(); return; }
     const l = t.closest('[data-len]'); if (l) { setup.length = +l.dataset.len; renderQuarters(); return; }
     const u = t.closest('[data-ui]');
     if (!u) return;
@@ -1033,9 +1103,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (k === 'result') openResult();
     if (k === 'doubloons') { S.myDoub += 100; S.myAdds++; evt(`<b>You</b> added 100 Bits to our chest <span class="dim">· ${num(S.myDoub)} Bits</span>`, 'mine'); }
     if (k === 'clip') toast('Clip copied: the winning broadside');
+    if (k === 'passport') HV.go('voyage', 'passport:battles');
+    if (k === 'acceptIn') { setup.rival = 2; closeSheet(); startRace(); }
+    if (k === 'declineIn') { closeSheet(); toast('Declined privately · they see “not available right now”'); }
+    if (k === 'blockIn') { closeSheet(); toast('No more challenges from [RIVAL 3]'); }
     if (k === 'rematch') { S.rematch = true; S.cardKey = null; toast('Rematch vote sent to [RIVAL]'); if ($('sheet').classList.contains('open')) openResult(); }
   });
-  document.addEventListener('input', (e) => { if (e.target.id === 'shipName') { cfg.name = e.target.value || 'Unnamed ship'; $('qFootNote').textContent = $('qFootNote').textContent.replace(/^[^·]*·/, `${cfg.name} ·`); } });
+  document.addEventListener('input', (e) => { if (e.target.id === 'shipName') { cfg.name = e.target.value || 'Unnamed ship'; saveChannel(); $('qFootNote').textContent = $('qFootNote').textContent.replace(/^[^·]*·/, `${cfg.name} ·`); } });
   document.addEventListener('submit', (e) => {
     if (e.target.id === 'customForm') {
       e.preventDefault();
@@ -1050,13 +1124,46 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     document.querySelectorAll('[data-qtab]').forEach((x) => x.setAttribute('aria-selected', x === b));
     renderQuarters();
   }));
+  let pending = false, declineNext = false;
   $('sendChallenge').addEventListener('click', () => {
+    if (pending) return;
+    const r = RIVALS[setup.rival];
+    pending = true;
+    $('sendChallenge').disabled = true;
+    $('sendChallenge').textContent = `Waiting for ${r.name} to accept…`;
+    $('qFootNote').textContent = 'They see your ship, your chest and the race rules.';
+    setTimeout(() => {
+      pending = false;
+      if (declineNext) {
+        declineNext = false; renderQuarters();
+        $('qFootNote').textContent = `${r.name} isn't available right now. Only you see this.`;
+        return;
+      }
+      startRace();
+    }, 2200);
+  });
+  function startRace() {
     closeQuarters();
     fresh(); S.cardKey = null;
     msgs.innerHTML = '';
-    evt(`<span class="tag">VERSUS</span>[STREAMER] challenged ${RIVALS[setup.rival].name}. Load the chest!`, 'boom');
+    evt(`<span class="tag">VERSUS</span>${RIVALS[setup.rival].name} accepted [STREAMER]'s challenge. Load the chest!`, 'boom');
     chatMsg(USERS[0], 'LETS GOOO', false);
-  });
+  }
+  // Another streamer challenges us; the answer is private either way
+  function incomingChallenge() {
+    const r = RIVALS[2];
+    if (!V.open || V.from === 'friends') { toast(`${r.name} tried to challenge you · turned down by your settings`); return; }
+    const sheet = $('sheet');
+    sheet.className = 'sheet';
+    sheet.innerHTML = `<div class="grab"></div>
+      <div class="sheet-head"><div class="eyebrow">INCOMING CHALLENGE</div><h2>${r.name} wants to race</h2><p>Only you can see this</p></div>
+      <div class="invite-card"><div class="av"></div><div><b>${r.name}</b><small>${r.meta}</small></div></div>
+      <div class="rules"><div><b>Their terms.</b> ${fmt(setup.length)} race · ${V.fair ? `fair race on, so your Bits count ×${Math.max(0.6, Math.min(1.6, Math.sqrt(r.viewers / MY_VIEWERS))).toFixed(2)}` : 'fair race off'} · ${{ on: 'cannons on', cosmetic: 'salutes only', off: 'no cannons' }[[V.cannons, r.cannons].sort((a, b) => RANK[a] - RANK[b])[0]]}.</div><div>If you say not now, they only see “not available right now.”</div></div>
+      <div class="btns"><button class="btn btn-ghost" data-ui="declineIn">Not now</button><button class="btn btn-primary" data-ui="acceptIn">Accept</button></div>
+      <button class="linkbtn" data-ui="blockIn">Don't allow challenges from ${r.name}</button>`;
+    $('scrim').classList.add('open');
+    requestAnimationFrame(() => sheet.classList.add('open'));
+  }
   $('shipBtn').addEventListener('click', (e) => { e.stopPropagation(); tray.hidden ? openTray() : (tray.hidden = true); });
   document.addEventListener('pointerdown', (e) => { if (!tray.hidden && !e.target.closest('#tray, #shipBtn')) tray.hidden = true; });
   $('scrim').addEventListener('click', closeSheet);
@@ -1066,13 +1173,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   // Debug
   const dbg = $('debug');
   const toggleDebug = (force) => { dbg.hidden = force === undefined ? !dbg.hidden : !force; syncDebug(); };
-  document.addEventListener('keydown', (e) => { if (e.target.matches('input, select, textarea')) return; if (e.key === 'd' || e.key === 'D') toggleDebug(); if (e.key === 'Escape') tray.hidden = true; });
+  document.addEventListener('keydown', (e) => { if (e.target.matches?.('input, select, textarea')) return; if (e.key === 'd' || e.key === 'D') toggleDebug(); if (e.key === 'Escape') tray.hidden = true; });
   let taps = [];
   $('chatHead').addEventListener('click', () => { const n = Date.now(); taps = taps.filter((x) => n - x < 600); taps.push(n); if (taps.length >= 3) { taps = []; toggleDebug(); } });
   $('dbgClose').addEventListener('click', () => toggleDebug(false));
   dbg.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => jump(b.dataset.jump)));
   dbg.querySelectorAll('[data-speed]').forEach((b) => b.addEventListener('click', () => { S.speed = +b.dataset.speed; syncDebug(); }));
   $('dbgPause').addEventListener('click', () => { S.paused = !S.paused; syncDebug(); });
+  $('dbgIncoming2').addEventListener('click', () => { closeQuarters(); incomingChallenge(); });
+  $('dbgDecline').addEventListener('click', () => { declineNext = true; toast('The next challenge you send will be declined'); });
   $('dbgIncoming').addEventListener('click', () => { if (!isRacing()) jump('race'); rivalFires('broadside'); });
   $('dbgKeg').addEventListener('click', () => { if (!isRacing()) jump('race'); S.keg = BROADSIDE.bits - 100; addKeg(false, USERS[0]); });
   $('dbgLead').addEventListener('click', () => { if (isRacing()) S.me.p = Math.min(DEST, S.me.p + 0.1); });
@@ -1084,6 +1193,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   if (location.hash === '#debug') toggleDebug(true);
 
   // ---------- Boot: open on the streamer's setup ----------
+  HV.bar('versus');
   fresh();
   mountShip('me', cfg); mountShip('rv', RIVAL_CFG);
   seed('loading', 3);

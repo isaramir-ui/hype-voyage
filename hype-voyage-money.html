@@ -1,0 +1,125 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hype Voyage Money Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: one readable column. Tables scroll sideways on narrow screens instead of the page. Dark-only, like the prototypes. */
+:root {
+  --bg: #0e0e10; --surface: #18181b; --surface-2: #1f1f23; --line: #2f2f35;
+  --text: #efeff1; --muted: #adadb8; --faint: #6e6e78;
+  --accent: #9147ff; --accent-ink: #bf94ff; --accent-deep: #2b1d4f; --gold: #e0b44c; --good: #4fd18b; --warn: #ff8a8a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 15px; line-height: 1.55; }
+main { max-width: 780px; margin: 0 auto; padding: 32px 16px 64px; display: flex; flex-direction: column; gap: 36px; }
+header h1 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin: 0 0 8px; }
+header p { margin: 0; color: var(--muted); max-width: 60ch; }
+.eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .08em; color: var(--accent-ink); margin-bottom: 6px; }
+h2 { font-size: 19px; font-weight: 800; margin: 0 0 4px; }
+section > p { margin: 0 0 14px; color: var(--muted); }
+.scroll { overflow-x: auto; border-radius: 12px; border: 1px solid var(--line); }
+table { width: 100%; min-width: 560px; border-collapse: collapse; background: var(--surface); font-size: 14px; }
+th { text-align: left; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--faint); padding: 10px 14px; border-bottom: 1px solid var(--line); }
+td { padding: 12px 14px; border-top: 1px solid var(--line); vertical-align: top; }
+tr:first-child td { border-top: 0; }
+td:first-child { font-weight: 700; white-space: nowrap; }
+td .s { display: block; color: var(--muted); font-size: 13px; }
+.same { color: var(--good); font-weight: 600; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.c { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.c b { display: block; margin-bottom: 4px; }
+.c p { margin: 0; color: var(--muted); font-size: 13.5px; }
+.c.risk { border-color: #4a2326; }
+.c.risk b::before { content: "Risk · "; color: var(--warn); }
+.c.risk .fix { color: var(--text); margin-top: 6px; }
+.metrics { display: flex; flex-direction: column; gap: 10px; }
+.m { background: var(--surface); border-radius: 12px; padding: 14px; display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: start; }
+.m .k { font-size: 11px; font-weight: 800; letter-spacing: .06em; color: var(--faint); padding-top: 2px; }
+.m.primary .k { color: var(--accent-ink); }
+.m b { display: block; }
+.m span { color: var(--muted); font-size: 13.5px; }
+.note { font-size: 13px; color: var(--faint); border-top: 1px solid var(--line); padding-top: 16px; }
+@media (max-width: 520px) { .m { grid-template-columns: 1fr; gap: 4px; } header h1 { font-size: 25px; } }
+</style>
+
+<main>
+  <header>
+    <div class="eyebrow">HYPE VOYAGE · FOR THE REVIEW</div>
+    <h1>Money map</h1>
+    <p>What happens to revenue if Hype Voyage replaces the Hype Train. Prices and products stay the same; what changes is what each purchase does, and who gets something for showing up.</p>
+  </header>
+
+  <section>
+    <h2>Same purchases, new rewards</h2>
+    <p>Nothing new is sold. Every purchase that fuels the train fuels the ship, and each one now leaves a stamp in the viewer's passport.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Purchase</th><th>Hype Train today</th><th>Hype Voyage</th><th>Price</th></tr></thead>
+      <tbody>
+        <tr><td>Bits</td><td>Counts toward the level goal</td><td>Moves the ship<span class="s">Earns the Inked stamp</span></td><td class="same">Unchanged</td></tr>
+        <tr><td>Sub or Prime</td><td>Counts toward the level goal</td><td>Moves the ship<span class="s">Earns the Sticker, which can be posted in chat</span></td><td class="same">Unchanged</td></tr>
+        <tr><td>Gift subs</td><td>Count toward the level goal</td><td>Move the ship and board new riders<span class="s">Gifter's Seal, plus a stamp marked "gifted by you" for each recipient</span></td><td class="same">Unchanged</td></tr>
+        <tr><td>Tier 2 / 3</td><td>Counts toward the level goal</td><td>Moves the ship furthest<span class="s">Moment Card instead of the plain postcard; Tier 3 adds the streamer's voice line</span></td><td class="same">Unchanged</td></tr>
+        <tr><td>Channel Points</td><td>Don't count</td><td>Witness stamp only<span class="s">Never moves the ship, so the voyage stays a paid goal</span></td><td class="same">Free</td></tr>
+        <tr><td>Chat or the horn</td><td>Nothing</td><td>Witness stamp in the first 10 seconds<span class="s">The free first step that leads to a paid one</span></td><td class="same">Free</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Levels become stops</h2>
+    <p>The train's structure maps onto the voyage almost one to one, so the economics of a single event stay familiar.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Hype Train</th><th>Hype Voyage</th></tr></thead>
+      <tbody>
+        <tr><td>Levels with a goal each</td><td>Four stops and a destination around the player<span class="s">Difficulty is sized to the audience, or set by the streamer</span></td></tr>
+        <tr><td>Emote rewards by level</td><td>Stop rewards the streamer sets in the Studio<span class="s">Can still be emotes; can also be reveals, challenges or anything on stream</span></td></tr>
+        <tr><td>A countdown per level</td><td>One voyage clock of 3 to 5 minutes, ending in Last call</td></tr>
+        <tr><td>Top contributor badge</td><td>Gifter's Seal and Moment Card, plus a shoutout button in the streamer's panel</td></tr>
+        <tr><td>Topping out the levels</td><td>Bonus lap: arriving early sends the ship around again, and each stop gilds every postcard</td></tr>
+        <tr><td>Train ends unfinished</td><td>Layover: everyone keeps their stamp, and the next stream picks up from the last stop</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Where revenue could grow</h2>
+    <p>These are bets to test, not results.</p>
+    <div class="cards">
+      <div class="c"><b>More first contributions</b><p>First-timers get a stamp in 10 seconds for free. The bet is that a viewer who already has a passport page cheers sooner.</p></div>
+      <div class="c"><b>Tier 2 and 3 upgrades</b><p>The Moment Card gives a clear, visible reason to upgrade, shown next to the plain postcard everyone else gets.</p></div>
+      <div class="c"><b>A second kind of spend</b><p>Versus chests and cannon fire add a competitive reason to spend Bits that a solo train doesn't have.</p></div>
+      <div class="c"><b>Spend on quiet nights</b><p>Fleet chests grow across a 7-day season, so a small stream still matters to the standings.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Risks to watch</h2>
+    <div class="cards">
+      <div class="c risk"><b>Free stamps replace a paid first step</b><p>If Witness feels like enough, fewer viewers cheer.</p><p class="fix">Witness is the floor; arriving only lifts it to Inked, and Sticker and above are paid.</p></div>
+      <div class="c risk"><b>Fewer events per stream</b><p>Cooldowns mean fewer voyages than trains.</p><p class="fix">The cooldown is the streamer's setting (5 to 60 minutes), and bonus laps add value to the voyages that happen.</p></div>
+      <div class="c risk"><b>Pay to grief</b><p>Cannons could let one chat bully another.</p><p class="fix">Cosmetic and off modes exist, the gentler setting always wins, and fair race scales by audience size.</p></div>
+      <div class="c risk"><b>Notification fatigue</b><p>Pushes for every stop would get muted fast.</p><p class="fix">Updates are opt-in and capped at 3 per voyage (6 for every stop).</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>How we'd know</h2>
+    <p>Run it as an opt-in alternative to the train, split 50/50 at the channel level for four weeks.</p>
+    <div class="metrics">
+      <div class="m primary"><div class="k">PRIMARY</div><div><b>Unique contributors per voyage</b><span>Compared with unique contributors per train. The prototype's debug panel shows a simulated readout.</span></div></div>
+      <div class="m"><div class="k">SECONDARY</div><div><b>First-time contributors who come back within 7 days</b><span>The stamp ladder is built for this number.</span></div></div>
+      <div class="m"><div class="k">GUARDRAILS</div><div><b>Revenue per stream hour, Tier 2/3 upgrade rate, notification mute rate, Versus report rate</b><span>Any of these dropping past an agreed line pauses the test.</span></div></div>
+    </div>
+  </section>
+
+  <p class="note">The Hype Train column describes the current train at a high level. Check today's rules, including the level cap and special trains, before presenting.</p>
+</main>
+
+<script type="module">
+import * as HV from './voyage-shared.js';
+HV.bar('money');
+</script>

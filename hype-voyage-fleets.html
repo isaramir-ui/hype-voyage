@@ -1,3 +1,4 @@
+<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hype Voyage Fleets</title>
@@ -248,8 +249,17 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
 [aria-pressed="true"] > .check { background: var(--accent); border-color: var(--accent); }
 [aria-pressed="true"] > .check::after { content: ""; width: 8px; height: 4px; border: solid #fff; border-width: 0 0 2px 2px; transform: translate(0, -1px) rotate(-45deg); }
 
+/* Shared with the base voyage */
+.chat-head { position: relative; }
+.pp-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
+.pp-btn:hover { background: var(--surface-2); color: var(--text); }
+.pill.friendly { background: rgba(224,180,76,.15); color: var(--gold); }
+.crew .smallbtn { flex: none; }
+.crew.left .tx b { color: var(--muted); text-decoration: line-through; }
+.optnote { font-size: 11.5px; color: var(--faint); line-height: 1.45; }
+
 /* Debug */
-.debug { position: fixed; top: 12px; right: 12px; width: 270px; max-width: calc(100vw - 24px); background: rgba(24,24,27,.97); border: 1px solid #45454f; border-radius: 10px; padding: 12px; z-index: 100; font-size: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
+.debug { position: fixed; top: 56px; right: 12px; width: 270px; max-width: calc(100vw - 24px); background: rgba(24,24,27,.97); border: 1px solid #45454f; border-radius: 10px; padding: 12px; z-index: 100; font-size: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
 .debug header { display: flex; justify-content: space-between; align-items: center; font-weight: 800; letter-spacing: .04em; font-size: 11px; color: var(--accent-ink); }
 .debug .grp { display: flex; flex-direction: column; gap: 6px; }
 .debug label { color: var(--muted); font-size: 11px; font-weight: 600; }
@@ -260,8 +270,9 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
 .debug .hint { color: var(--faint); font-size: 10.5px; line-height: 1.4; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  :root:not(.motion-full) *, :root:not(.motion-full) *::before, :root:not(.motion-full) *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+.rm *, .rm *::before, .rm *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 </style>
 
 <div class="app" id="app">
@@ -276,7 +287,11 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
     <button class="btn btn-primary follow" id="follow">Follow</button>
   </div>
   <section class="chat">
-    <div class="chat-head" id="chatHead">STREAM CHAT</div>
+    <div class="chat-head" id="chatHead">STREAM CHAT
+      <button class="pp-btn" data-ui="passport" aria-label="Open your passport">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="2" width="11" height="14" rx="1.5"/><circle cx="9" cy="8" r="2.6"/><path d="M6.5 12.8h5"/></svg>
+      </button>
+    </div>
     <div class="phase-slot" id="slot"></div>
     <div class="messages" id="messages" aria-live="polite"></div>
     <div class="inputbar">
@@ -319,10 +334,12 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
       <button data-go="stream">Stream</button><button data-go="season">Season</button><button data-go="fleet">Our fleet</button><button data-go="chest">Fleet chest</button><button data-go="raise">Raise a flag</button>
     </div>
   </div>
+  <div class="grp"><label>Mid-season</label><div class="bs"><button id="dbgLeave">[ALLY 3] leaves</button><button id="dbgAllyFinal">Allies meet in the final</button></div></div>
   <div class="hint">Press D to toggle, or triple-tap STREAM CHAT. Results are seeded, so each day looks the same every time you return to it.</div>
 </div>
 
-<script>
+<script type="module">
+import * as HV from './voyage-shared.js';
 (() => {
   // ---------- Data ----------
   const SEASON = 7;
@@ -339,8 +356,16 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
   const USERS = [['nova_k', '#ff7f50'], ['pixel_tess', '#3d9bff'], ['dev.0', '#4fd18b'], ['kel_r', '#e6b422'], ['jun0', '#ff6fb5'], ['maya_w', '#a77bff']];
   const CHAT = ['ARMADA', 'we need this one for the standings', 'allies hold the line', 'go help [ALLY 1] they are racing', 'violet flag on top', 'day streak for the ensign stamp', 'fleet chest is getting heavy', 'crimson is cooked'];
 
-  const S = { day: 3, format: 'league', tab: 'season', round: null, ally: { me: 0.58, rv: 0.61, done: false }, allyFire: 0 };
-  const flagDraft = { name: 'The Violet Armada', c1: '#9147ff', c2: '#2b1d4f', pattern: 'split', emblem: 'star', invites: new Set([0, 1, 2]), format: 'league', length: 7 };
+  const S = { day: 3, format: 'league', tab: 'season', round: null, ally: { me: 0.58, rv: 0.61, done: false }, allyFire: 0, left: null, forceAllyFinal: false };
+  // Our fleet flies the flag from the Studio, and our crew sails the Studio ship
+  const channel = HV.channel();
+  FLEETS[0].flag = { ...channel.flag };
+  FLEETS[0].rv = channel.flag.c1;
+  const F = channel.fleets;
+  const flagDraft = { name: 'The Violet Armada', ...channel.flag, invites: new Set([0, 1, 2]), format: 'league', length: 7, allyFinal: F.allyFinal };
+  const ourShip = (cls = '') => `<svg class="${cls}" viewBox="-14 -19 28 24" aria-hidden="true">${HV.shipArt(channel.ship)}</svg>`;
+  // Crews in far-apart time zones race a ghost: each chat sails the course at its own time
+  const isGhost = (opp) => fleetOf(opp) === 3;
 
   // seeded RNG so a day always shows the same results
   function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -452,6 +477,7 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
         else { a = prev[i * 2].done ? prev[i * 2].w : null; b = prev[i * 2 + 1].done ? prev[i * 2 + 1].w : null; }
         const roll = r();
         let winA = a === ME ? true : b === ME ? false : roll < 0.5;
+        if (S.forceAllyFinal && a !== ME && b !== ME) { if (a === 2) winA = true; else if (b === 2) winA = false; }
         const done = day < S.day && a !== null && b !== null;
         const today = day === S.day;
         ms.push({ a, b, day, done, today, winA, w: done ? (winA ? a : b) : null, l: done ? (winA ? b : a) : null, feed: ri ? [`${ROUNDS[ri - 1].key.toUpperCase()} ${i * 2 + 1}`, `${ROUNDS[ri - 1].key.toUpperCase()} ${i * 2 + 2}`] : null, margin: Math.round(1 + r() * 12) });
@@ -495,7 +521,8 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
       const m = br[ri].find((y) => !y.done && (y.a === ME || y.b === ME));
       if (!m) continue;
       const opp = m.a === ME ? m.b : m.a;
-      return { opp, oppLabel: opp === null ? `the winner of ${m.a === null ? m.feed[0] : m.feed[1]}` : null, label: ROUNDS[ri].name, day: m.day, notToday: m.day !== S.day };
+      const friendly = ri === 3 && opp !== null && fleetOf(opp) === 0;
+      return { opp, oppLabel: opp === null ? `the winner of ${m.a === null ? m.feed[0] : m.feed[1]}` : null, label: friendly && F.allyFinal === 'friendly' ? 'Friendly final' : ROUNDS[ri].name, day: m.day, notToday: m.day !== S.day, friendly };
     }
     return null;
   }
@@ -515,7 +542,7 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
   }
   function renderStream() {
     const f = FLEETS[0];
-    $('chip').textContent = S.format === 'league' ? `FLEET WAR · DAY ${S.day} OF ${SEASON}` : `FLEET GAUNTLET · ${ROUNDS[currentRound()].name.toUpperCase()}`;
+    $('chip').textContent = S.format === 'league' ? `FLEET SEASON · DAY ${S.day} OF ${SEASON}` : `FLEET SEASON · ${ROUNDS[currentRound()].name.toUpperCase()}`;
     $('pflag').innerHTML = `${fflag(0)}<span>${f.name.toUpperCase()}</span>`;
     $('avatarFlag').innerHTML = fflag(0);
     $('titleFleet').textContent = f.name;
@@ -535,11 +562,12 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
     S.allyCtx = al;
     $('slot').innerHTML = `<div class="card">
       <div class="fleet-top">${fflag(0)}<div style="min-width:0"><div class="eyebrow ink">${f.name.toUpperCase()} · DAY ${S.day} OF ${SEASON}</div><div class="sub">${status}</div></div></div>
-      ${tn ? `<div class="row-line"><div class="grow"><div class="t">${tn.label}: [STREAMER] vs ${tn.opp === null ? 'TBD' : crewName(tn.opp)}</div><div class="s">${tn.opp === null ? `Faces ${tn.oppLabel}` : FLEETS[fleetOf(tn.opp)].name}${tn.notToday ? ` · Day ${tn.day}` : ' · tonight'}</div></div>${tn.opp === null ? '' : fflag(fleetOf(tn.opp), 'fl')}<span class="pill tonight">${tn.notToday ? `DAY ${tn.day}` : '9:00 PM'}</span></div>` : ''}
+      ${tn ? `<div class="row-line"><div class="grow"><div class="t">${tn.label}: [STREAMER] vs ${tn.opp === null ? 'TBD' : crewName(tn.opp)}</div><div class="s">${tn.opp === null ? `Faces ${tn.oppLabel}` : tn.friendly ? (F.allyFinal === 'friendly' ? 'Both our crews · the fleet wins either way' : 'Allies race it out for the trophy') : isGhost(tn.opp) ? `Ghost race · they sailed at 2:00 PM their time in 2:41 · beat it tonight` : FLEETS[fleetOf(tn.opp)].name}${tn.notToday ? ` · Day ${tn.day}` : ' · tonight'}</div></div>${tn.opp === null ? '' : fflag(fleetOf(tn.opp), 'fl')}<span class="pill tonight">${tn.notToday ? `DAY ${tn.day}` : '9:00 PM'}</span></div>` : ''}
       ${al ? `<div class="row-line" style="flex-wrap:wrap"><div class="grow"><div class="t">Ally racing now: ${crewName(al.ally)} vs ${crewName(al.opp)}</div><div class="s"><span data-k="allyMe"></span> vs <span data-k="allyRv"></span> · from their channel</div>
           <div class="duelbar" style="--rv:${FLEETS[fleetOf(al.opp)].rv}"><i><b data-w="allyMe"></b></i><i><b data-w="allyRv"></b></i></div></div>
           <button class="smallbtn" data-ui="allyFire" style="flex-basis:100%;padding:8px">Send allied fire into their race · 300 Bits</button></div>` : ''}
       ${shore ? `<div class="sub">${crewName(shore)} was sunk on Day ${sunk[shore].day}. Their chat now fires from shore in our fleet's races.</div>` : ''}
+      ${S.left ? `<div class="sub">${S.left.reserve ? `<b>[FRIEND 4]</b> joined as a reserve crew on Day ${S.left.day}, replacing [ALLY 3].` : `<b>[ALLY 3]</b> left the fleet on Day ${S.left.day}. Their races sail by for 1 point each until a reserve joins.`}</div>` : ''}
       <div class="btns"><button class="btn btn-ghost" data-ui="chest">Fleet chest</button><button class="btn btn-primary" data-ui="hub">Open fleet</button></div>
     </div>`;
     updateAlly();
@@ -584,7 +612,8 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
       const usWon = (fleetOf(a) === 0 && winA) || (fleetOf(b) === 0 && !winA);
       const usIn = fleetOf(a) === 0 || fleetOf(b) === 0;
       pill = usIn ? `<span class="pill ${usWon ? 'win' : 'loss'}">${usWon ? 'WON' : 'LOST'}</span>` : `<span class="pill">FINAL</span>`;
-    } else if (status === 'live') pill = `<span class="pill live">LIVE</span>`;
+    } else if (status === 'live') pill = `<span class="pill live">IN TRANSIT</span>`;
+    else if (status === 'friendly') pill = `<span class="pill friendly">FRIENDLY</span>`;
     else if (status === 'tonight') pill = `<span class="pill tonight">TONIGHT</span>`;
     else pill = `<span class="pill">${extra.when || 'LATER'}</span>`;
     return `<div class="match ${ours ? 'ours' : ''}"><div class="sides">${side(a, winA)}${side(b, !winA)}</div><div class="meta">${pill}<small>${extra.sub || ''}</small></div></div>`;
@@ -608,7 +637,8 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
       <div class="sec"><div class="sec-h"><h2>Day ${S.day} races</h2><span>${list.length} races across 16 channels</span></div>
         <div class="matches">${shown.map(({ x, st: s }) => matchRow(x.a, x.b, x.winA, s, { when: x.time, sub: s === 'done' ? `by ${x.margin}%` : s === 'later' ? '' : x.time })).join('')}</div></div>
       <div class="rules"><div><b>Scoring.</b> A win earns your fleet 3 sea points. Losing by under 5% still earns 1, so every race matters to the end.</div>
-        <div><b>Every crew races once a day</b> against a crew from another fleet, at a time that fits its schedule.</div>
+        <div><b>Every crew races once a day</b> against a crew from another fleet, at a time that fits its schedule. Crews in far-apart time zones race a <b>ghost</b>: each chat sails the same course at its own time, and the faster time wins.</div>
+        <div><b>If a crew leaves mid-season,</b> its races sail by for 1 point each until the Admiral calls up a reserve crew.</div>
         <div><b>Day ${SEASON}:</b> the fleet with the most sea points takes all four fleet chests.</div></div>`;
   }
   function elimHTML() {
@@ -618,19 +648,23 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
       const crews = [0, 1, 2, 3].map((k) => fi * 4 + k);
       const n = crews.filter((c) => !sunk[c]).length;
       return `<div class="afl ${fi === 0 ? 'ours' : ''}"><div class="h">${fflag(fi)}<span>${f.short}</span></div>
-        <div class="ships">${crews.map((c) => shipIcon(f.rv, sunk[c] ? 'sunk' : '')).join('')}</div><small>${n} afloat${n < 4 ? ` · ${4 - n} on shore` : ''}</small></div>`;
+        <div class="ships">${crews.map((c) => (c === ME ? ourShip(sunk[c] ? 'sunk' : '') : shipIcon(f.rv, sunk[c] ? 'sunk' : ''))).join('')}</div><small>${n} afloat${n < 4 ? ` · ${4 - n} on shore` : ''}</small></div>`;
     }).join('');
     const ms = br[ri].map((m, i) => {
-      const status = m.done ? 'done' : m.today ? ((m.a === ME || m.b === ME) ? 'tonight' : (i % 2 === 0 ? 'live' : 'later')) : 'later';
-      return matchRow(m.a, m.b, m.winA, status, { feed: null, when: `DAY ${m.day}`, sub: m.done ? `Day ${m.day} · by ${m.margin}%` : m.a === null || m.b === null ? `Waits on ${m.a === null ? m.feed[0] : m.feed[1]}` : `Day ${m.day}` });
+      // Two crews from one fleet in the final: by default it becomes a friendly final
+      const allies = ri === 3 && m.a !== null && m.b !== null && fleetOf(m.a) === fleetOf(m.b);
+      const status = allies && !m.done && F.allyFinal === 'friendly' ? 'friendly' : m.done ? 'done' : m.today ? ((m.a === ME || m.b === ME) ? 'tonight' : (i % 2 === 0 ? 'live' : 'later')) : 'later';
+      const sub = allies ? (F.allyFinal === 'friendly' ? 'Allies · both chats sail together, the fleet wins either way' : 'Allies race it out · the fleet takes the chests either way')
+        : m.done ? `Day ${m.day} · by ${m.margin}%` : m.a === null || m.b === null ? `Waits on ${m.a === null ? m.feed[0] : m.feed[1]}` : `Day ${m.day}`;
+      return matchRow(m.a, m.b, m.winA, status, { feed: null, when: `DAY ${m.day}`, sub });
     }).join('');
     return `
       <div class="sec"><div class="sec-h"><h2>Fleets afloat</h2><span>sunk crews fire from shore</span></div><div class="afloat">${afl}</div></div>
       <div class="sec"><div class="seg">${ROUNDS.map((R, k) => `<button data-round="${k}" aria-pressed="${k === ri}">${R.key === 'r16' ? 'R16' : R.key === 'qf' ? 'QF' : R.key === 'sf' ? 'SF' : 'Final'}</button>`).join('')}</div>
         <div class="sec-h"><h2>${ROUNDS[ri].name}</h2><span>${ROUNDS[ri].days}</span></div>
         <div class="matches">${ms}</div></div>
-      <div class="rules"><div><b>One loss and a crew is sunk.</b> 16 crews race down to one over seven days. Allies can meet each other in later rounds.</div>
-        <div><b>Sunk crews become shore batteries.</b> Their chats keep firing cannons in their fleet's races, so nobody's season ends early.</div>
+      <div class="rules"><div><b>One loss and a crew is sunk.</b> 16 crews race down to one over seven days. Allies can meet each other in later rounds. ${F.allyFinal === 'friendly' ? 'If two allies reach the final, it becomes a friendly final: both chats sail together and the fleet wins either way.' : 'If two allies reach the final, they race it out for the trophy.'}</div>
+        <div><b>Sunk crews become shore batteries.</b> Their chats keep firing cannons in their fleet's races, still earn Fleet Ensign days, and get a Shore Battery stamp, so nobody's season ends early.</div>
         <div><b>The champion's fleet</b> takes all four fleet chests. Every crew still afloat on Day ${SEASON} gets a Last Afloat stamp.</div></div>`;
   }
   function fleetHTML() {
@@ -643,7 +677,11 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
       let s;
       if (S.format === 'league') { const r = recs[c] || { w: 0, l: 0 }; s = `${r.w}–${r.l} this season`; }
       else s = sunk[c] ? `Sunk Day ${sunk[c].day} · now a shore battery` : 'Afloat';
-      return `<div class="crew ${sunk[c] ? 'sunk' : ''}"><div class="av ${live ? 'live' : ''}"></div><div class="tx"><b>${n}${c === ME ? ' · flag captain' : ''}</b><small>${s}</small></div>${live ? '<span class="pill live">LIVE</span>' : ''}</div>`;
+      if (S.left && S.left.crew === c) {
+        if (S.left.reserve) return `<div class="crew"><div class="av"></div><div class="tx"><b>[FRIEND 4] · reserve</b><small>Joined Day ${S.left.day}, replacing [ALLY 3] · keeps their points</small></div></div>`;
+        return `<div class="crew left"><div class="av"></div><div class="tx"><b>${n}</b><small>Left Day ${S.left.day} · races sail by for 1 point each</small></div>${F.reserves ? '<button class="smallbtn" data-ui="reserve">Call up a reserve</button>' : ''}</div>`;
+      }
+      return `<div class="crew ${sunk[c] ? 'sunk' : ''}"><div class="av ${live ? 'live' : ''}"></div><div class="tx"><b>${n}${c === ME ? ' · flag captain' : ''}</b><small>${s}</small></div>${live ? '<span class="pill live">IN TRANSIT</span>' : ''}</div>`;
     }).join('');
     const sailed = Array.from({ length: SEASON }, (_, i) => i + 1 < S.day ? (i !== 1) : false);
     const count = sailed.filter(Boolean).length;
@@ -700,6 +738,7 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
       <div class="opt"><label>EMBLEM</label><div class="row">${EMBLEMS.map((e) => `<button class="chipbtn" data-flag="emblem" data-v="${e}" aria-pressed="${f.emblem === e}" aria-label="${e}"><svg class="em" viewBox="-6 -6 12 12">${emblemPath(e, 'currentColor')}</svg></button>`).join('')}</div></div>
       <div class="opt"><label>INVITE CREWS (UP TO 3)</label>${INVITES.map((c, i) => `<button class="invite" data-invite="${i}" aria-pressed="${f.invites.has(i)}"><div class="av"></div><div class="tx"><b>${c.n}</b><small>${c.m}</small></div><div class="check"></div></button>`).join('')}</div>
       <div class="opt"><label>SEASON FORMAT</label><div class="seg"><button data-draft="format" data-v="league" aria-pressed="${f.format === 'league'}">League</button><button data-draft="format" data-v="elim" aria-pressed="${f.format === 'elim'}">Elimination</button></div></div>
+      <div class="opt"><label>IF TWO OF OUR CREWS MEET IN THE FINAL</label><div class="seg"><button data-draft="allyFinal" data-v="friendly" aria-pressed="${f.allyFinal === 'friendly'}">Friendly final</button><button data-draft="allyFinal" data-v="race" aria-pressed="${f.allyFinal === 'race'}">Race it out</button></div><div class="optnote">${f.allyFinal === 'friendly' ? 'Both chats sail together and the fleet wins either way.' : 'Allies race each other for the trophy. The fleet still takes the chests.'}</div></div>
       <div class="opt"><label>SEASON LENGTH</label><div class="seg">${[3, 5, 7].map((n) => `<button data-draft="length" data-v="${n}" aria-pressed="${f.length === n}">${n} days</button>`).join('')}</div></div>
       <div class="rules"><div><b>Every crew keeps its own ship.</b> The fleet flag flies from each crew's mast, and each crew adds one prize to the fleet chest.</div><div><b>Crews race on their own schedules.</b> The season finds each crew one race a day against another fleet.</div></div>`;
     $('raiseNote').textContent = `${f.invites.size + 1} crews · ${f.format === 'league' ? 'League' : 'Elimination'} · ${f.length} days · invites expire in 24h`;
@@ -710,7 +749,13 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
   function closeHub() { $('hub').classList.remove('open'); $('hub').setAttribute('aria-hidden', 'true'); }
   function openRaise() { renderRaise(); $('raise').classList.add('open'); $('raise').setAttribute('aria-hidden', 'false'); }
   function closeRaise() { $('raise').classList.remove('open'); $('raise').setAttribute('aria-hidden', 'true'); }
-  function refresh() { S.ally = { me: 0.52 + S.day * 0.01, rv: 0.55 + S.day * 0.008 }; renderStream(); if ($('hub').classList.contains('open')) renderHub(); syncDebug(); }
+  function refresh() {
+    S.ally = { me: 0.52 + S.day * 0.01, rv: 0.55 + S.day * 0.008 };
+    renderStream(); if ($('hub').classList.contains('open')) renderHub(); syncDebug();
+    // Season progress shows in the shared passport's Seasons section
+    const days = Array.from({ length: SEASON }, (_, i) => i + 1 < S.day && i !== 1).filter(Boolean).length;
+    HV.saveSeason({ fleet: FLEETS[0].name, days, of: 5, shore: false });
+  }
 
   document.addEventListener('click', (e) => {
     const t = e.target;
@@ -721,6 +766,8 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
       if (k === 'chest') openHub('chest');
       if (k === 'closeHub') closeHub();
       if (k === 'closeRaise') closeRaise();
+      if (k === 'passport') HV.go('voyage', 'passport:seasons');
+      if (k === 'reserve' && S.left) { S.left.reserve = true; refresh(); addLine(`<span class="tag">RESERVE</span>[FRIEND 4] joined ${esc(FLEETS[0].name)} as a reserve crew`, 'evt mine'); toast('[FRIEND 4] called up as a reserve'); }
       if (k === 'allyFire' && S.allyCtx) {
         S.ally.rv = Math.max(0, S.ally.rv - 0.03);
         S.allyFire++;
@@ -760,6 +807,9 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
     FLEETS[0].flag = { c1: flagDraft.c1, c2: flagDraft.c2, pattern: flagDraft.pattern, emblem: flagDraft.emblem };
     FLEETS[0].rv = flagDraft.c1;
     S.format = flagDraft.format;
+    F.allyFinal = flagDraft.allyFinal;
+    // The hoisted flag becomes the channel's flag everywhere, including the Studio
+    const c = HV.channel(); c.flag = { ...FLEETS[0].flag }; c.fleets = { ...F }; HV.saveChannel(c);
     closeRaise(); refresh();
     addLine(`<span class="tag">FLAG RAISED</span>${esc(flagDraft.name)} sent invites to ${flagDraft.invites.size} crews`, 'evt mine');
     toast('Flag hoisted · invites sent');
@@ -775,10 +825,12 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
     dbg.querySelectorAll('[data-fmt]').forEach((b) => b.classList.toggle('on', b.dataset.fmt === S.format));
   }
   const toggleDebug = (force) => { dbg.hidden = force === undefined ? !dbg.hidden : !force; syncDebug(); };
-  document.addEventListener('keydown', (e) => { if (e.target.matches('input')) return; if (e.key === 'd' || e.key === 'D') toggleDebug(); });
+  document.addEventListener('keydown', (e) => { if (e.target.matches?.('input')) return; if (e.key === 'd' || e.key === 'D') toggleDebug(); });
   let taps = [];
   $('chatHead').addEventListener('click', () => { const n = Date.now(); taps = taps.filter((x) => n - x < 600); taps.push(n); if (taps.length >= 3) { taps = []; toggleDebug(); } });
   $('dbgClose').addEventListener('click', () => toggleDebug(false));
+  $('dbgLeave').addEventListener('click', () => { S.left = { crew: 3, day: S.day, reserve: false }; refresh(); openHub('fleet'); });
+  $('dbgAllyFinal').addEventListener('click', () => { S.forceAllyFinal = true; S.format = 'elim'; S.day = 7; S.round = null; refresh(); openHub('season'); });
   if (location.hash === '#debug') toggleDebug(true);
 
   // Live ally race + chat
@@ -791,6 +843,7 @@ table.stand { width: 100%; border-collapse: collapse; background: var(--surface)
   }, 1200);
   setInterval(() => chat(pick(USERS), pick(CHAT)), 2600);
 
+  HV.bar('fleets');
   [0, 1, 2, 3].forEach((i) => chat(USERS[i], CHAT[i], false));
   addLine(`<span class="tag">FLEET</span>Day 3 of the season · when an allied crew is racing, you can fire into their race from here`, 'evt', false);
   refresh();
