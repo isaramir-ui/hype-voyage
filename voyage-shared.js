@@ -30,7 +30,7 @@ function defaults() {
     route: {
       port: 'Stream PB', blurb: 'a personal-best attempt',
       stops: ['', '', '', ''], rewards: ['[STOP 1 REWARD]', '[STOP 2 REWARD]', '[STOP 3 REWARD]', '[STOP 4 REWARD]'], prize: '[DESTINATION REWARD]',
-      difficulty: 'auto', level: 3, length: 180, bits: true, subs: true, gifts: true, points: 'witness', cooldown: 15, modsPause: true,
+      start: 'both', difficulty: 'auto', level: 3, length: 180, bits: true, subs: true, gifts: true, points: 'witness', cooldown: 15, modsPause: true,
     },
     rewards: { scene: 'sunset', signature: '[STREAMER SIGNATURE]', voice: { status: 'placeholder', transcript: '[VOICE LINE TRANSCRIPT]' }, glyph: 'ship' },
     versus: { open: true, from: 'followed', cannons: 'on', fair: true },

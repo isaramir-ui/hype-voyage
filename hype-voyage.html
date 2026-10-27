@@ -167,6 +167,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .inner .t { font-weight: 700; font-size: 13.5px; }
 .inner .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
 .ride-note { font-size: 12px; color: var(--muted); text-align: center; padding: 2px 0; }
+.mom { display: flex; gap: 8px; }
+.mom span { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+.mom i { width: 26px; height: 26px; border-radius: 50%; border: 1.5px dashed var(--faint); display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 800; }
+.mom span.on i { border: 2px solid var(--accent); background: var(--accent-deep); color: #fff; }
+.mom span.on { color: var(--text); }
+.mom b { font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip.docked { background: rgba(14,14,16,.88); outline: 1px solid var(--line); }
 .cool { font-size: 11.5px; color: var(--faint); text-align: center; font-variant-numeric: tabular-nums; }
 .laystats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; background: var(--bg); border-radius: 8px; padding: 8px 4px; font-size: 11.5px; color: var(--muted); }
 .laystats b { display: block; color: var(--text); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -670,6 +677,7 @@ body.layout-tv .sheet { left: 50%; right: auto; width: 440px; margin-left: -220p
   <header><span>HYPE VOYAGE · DEBUG</span><button id="dbgClose" aria-label="Close debug">✕</button></header>
   <div class="grp"><label>Jump to state</label>
     <div class="bs">
+      <button data-jump="docked">Docked</button>
       <button data-jump="boarding">Now boarding</button>
       <button data-jump="transit">In transit</button>
       <button data-jump="lastcall">Last call</button>
@@ -731,9 +739,12 @@ const CHAT = {
   arrived: ['WE MADE IT', 'postcard secured', 'GG chat', 'land ho', 'that was so fun', 'framing this postcard'],
   layover: ['that was a good run', 'wait I still got a stamp?', 'next stream we finish it', 'we got so far', 'gg chat, same time next stream'],
   bonus: ['BONUS LAP', 'gold postcard incoming', 'keep going chat', 'we are not stopping', 'gild it'],
+  docked: ['when does the boat leave', 'we need one more', 'who is cheering first', 'boat when', 'chat build the momentum', 'set sail!!'],
 };
 // The streamer's own words during each phase of the voyage
 const SAY = {
+  docked: () => (C.route.start === 'manual' ? `“Ready when you are, chat. I'll set sail for ${port()} when it's time.”`
+    : `“${Math.max(1, momNeed() - S.momentum.length)} more of you and we set sail for ${port()}. Cheers, subs and gifts all count.”`),
   boarding: () => `“We're setting sail for ${port()}! Stay 30 seconds or say hi in chat and you're aboard with a stamp.”`,
   transit: () => S.reached < 4 ? `“Next stop: ${stopName(S.reached)}. When we hit it, ${C.route.rewards[S.reached]} unlocks.”` : `“Final leg to ${port()}. ${C.route.prize} is waiting at the end.”`,
   lastcall: () => `“${toGo()} to go and ${fmt(rem())} left. If we make it, every single stamp levels up. ${topCrew()} is carrying, who's with them?”`,
@@ -749,6 +760,11 @@ const port = () => C.route.port || 'Stream PB';
 const stopName = (i) => (C.route.stops[i] ? `Stop ${i + 1} · ${C.route.stops[i]}` : `Stop ${i + 1}`);
 // Difficulty: auto keeps the default goal; manual levels scale how far each contribution moves the ship
 const ease = () => (C.route.difficulty === 'auto' ? 1 : [1.6, 1.25, 1, 0.8, 0.65][C.route.level - 1]);
+// A voyage starts when enough different people contribute within a few minutes, sized to the audience.
+// Counting people rather than Bits means one big spender can't launch it alone.
+const MOM_WINDOW = 300;
+const momNeed = () => Math.max(2, Math.round(Math.sqrt(S.viewers / 500)));
+const chatStarts = () => C.route.start !== 'manual';
 
 // ---------- State ----------
 const S = {};
@@ -765,6 +781,7 @@ function freshState() {
     tier: 0, subbed: false, gold: false, contributors: 120, contributed: false, giftedStamps: 0,
     total: C.route.length, lap: 1, arrived: false, bonusStops: 0, held: null, offlineLeft: 0, offlineEnd: false,
     raidBonus: false, coolLeft: 0, preview: false, ask: false, layPct: 0, firstTimers: 31, topGifts: 0,
+    docked: false, dockT: 0, nextMom: 0, momentum: [], banked: 0, resume: null,
   });
 }
 // Who is watching (persona switch in debug) and what has been delivered to their passport
@@ -868,6 +885,7 @@ const CLOCK = `<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke
 
 // ---------- Phase ----------
 function phase() {
+  if (S.docked) return 'docked';
   if (S.outcome) return S.outcome;
   if (S.elapsed < BOARD && S.lap === 1) return 'boarding';
   // A raid bonus lengthens last call rather than ending it
@@ -899,7 +917,7 @@ function stampMini() {
 
 function renderCard() {
   const ph = phase();
-  const key = [ph, S.rodeAlong, S.stampEarned, S.myLevel, ph === 'transit' ? S.reached : '', S.lap, S.held, S.raidBonus, S.preview && !!S.outcome, viewer.role,
+  const key = [ph, S.momentum.length, C.route.start, S.rodeAlong, S.stampEarned, S.myLevel, ph === 'transit' ? S.reached : '', S.lap, S.held, S.raidBonus, S.preview && !!S.outcome, viewer.role,
     S.dock ? (S.dock.done ? 'done' : S.dock.left > 0 ? 'open' : 'closed') : ''].join('|');
   if (key === S.phaseKey) return;
   S.phaseKey = key;
@@ -924,6 +942,8 @@ function renderCard() {
       <div class="sub">This is what your viewers see with your current Studio settings. Nothing was posted or saved to anyone's passport.</div>
       <div class="btns"><button class="btn btn-ghost" data-ui="preview">Run again</button><button class="btn btn-primary" data-ui="studio">Back to Studio</button></div>
     </div>`;
+  } else if (ph === 'docked') {
+    h = dockedCardHTML();
   } else if (S.lap === 2 && !S.outcome) {
     h = bonusCardHTML(ph);
   } else if (ph === 'boarding') {
@@ -980,6 +1000,25 @@ function renderCard() {
   slot.innerHTML = h;
 }
 
+// Between voyages the ship waits at the dock until chat builds momentum or the streamer sets sail
+function dockedCardHTML() {
+  const need = momNeed(), have = S.momentum.length;
+  const from = S.resume ? ` It picks up from ${esc(stopName(S.resume.reached - 1))}, where the last voyage dropped anchor.` : '';
+  if (!chatStarts()) return `<div class="card">
+    <div class="eyebrow">DOCKED${S.resume ? ` · AT STOP ${S.resume.reached}` : ''}</div>
+    <div class="ttl">[STREAMER] starts the next voyage</div>
+    <div class="sub">Voyages on this channel begin when [STREAMER] sets sail for ${esc(port())}.${from}</div>
+  </div>`;
+  return `<div class="card board">
+    <div class="eyebrow">DOCKED${S.resume ? ` · AT STOP ${S.resume.reached}` : ''} · MOMENTUM ${have} OF ${need}</div>
+    <div class="ttl">Chat can launch the next voyage</div>
+    <div class="sub">When ${WORDS[need] || need} different people cheer, sub or gift within 5 minutes, the ship starts boarding for ${esc(port())}.${from}${C.route.start === 'both' ? ' [STREAMER] can also set sail anytime.' : ''}</div>
+    <div class="mom">${Array.from({ length: need }, (_, i) => { const n = S.momentum[i]; return `<span class="${n ? 'on' : ''}"><i>${n ? '✓' : i + 1}</i><b>${n ? esc(n.name) : 'open'}</b></span>`; }).join('')}</div>
+    ${actionsGrid()}
+    <div class="cool">${S.banked ? `${Math.round(S.banked * ease() * 100)}% banked so far for the first leg` : 'Anything you add now is banked for the first leg'}</div>
+  </div>`;
+}
+
 // After an early arrival the ship keeps sailing: each stop on the bonus lap gilds the postcard
 function bonusCardHTML(ph) {
   const n = S.reached;
@@ -1012,7 +1051,8 @@ function updateLive() {
   const r = rem();
   // chip: Last call carries an icon and a dashed outline, so it isn't signaled by red alone
   let t = '', cls = '', icon = '';
-  if (S.held === 'offline') { t = `STREAM OFFLINE · HELD ${fmt(S.offlineLeft)}`; cls = 'held'; }
+  if (ph === 'docked') { t = chatStarts() ? `DOCKED · MOMENTUM ${S.momentum.length} OF ${momNeed()}` : 'DOCKED · WAITING FOR [STREAMER]'; cls = 'docked'; }
+  else if (S.held === 'offline') { t = `STREAM OFFLINE · HELD ${fmt(S.offlineLeft)}`; cls = 'held'; }
   else if (S.held === 'mod') { t = 'VOYAGE PAUSED BY A MOD'; cls = 'held'; }
   else if (S.lap === 2 && !S.outcome) { t = ph === 'lastcall' ? `BONUS LAP · LAST CALL ${fmt(r)}` : `BONUS LAP · ${S.reached} OF 4 STARS · ${fmt(r)}`; cls = 'bonus'; if (ph === 'lastcall') icon = CLOCK; }
   else if (ph === 'boarding') t = `NOW BOARDING → ${port().toUpperCase()} · ${fmt(r)}`;
@@ -1023,7 +1063,7 @@ function updateLive() {
   const html = icon + esc(t);
   if (html !== lastChip) { chip.innerHTML = html; lastChip = html; }
   chip.className = 'chip ' + cls;
-  const aria = S.outcome ? t.toLowerCase() : `Ship ${Math.round(S.disp / DEST * 100)}% of the way to ${port()}, ${S.reached} of 4 stops reached${S.lap === 2 ? ' on the bonus lap' : ''}`;
+  const aria = S.outcome || S.docked ? t.toLowerCase() : `Ship ${Math.round(S.disp / DEST * 100)}% of the way to ${port()}, ${S.reached} of 4 stops reached${S.lap === 2 ? ' on the bonus lap' : ''}`;
   if (aria !== lastAria) { $('loop').setAttribute('aria-label', aria); lastAria = aria; }
 
   const leg = legInfo();
@@ -1074,7 +1114,7 @@ function newbieHTML(ph) {
 function renderExtras() {
   const ph = phase();
   const host = viewer.role === 'streamer';
-  const show = viewer.newcomer && !host && !S.newbieClosed && !S.held && !S.ask && !S.preview && !(ph === 'arrived' && S.dock);
+  const show = viewer.newcomer && !host && !S.newbieClosed && !S.held && !S.ask && ph !== 'docked' && !S.preview && !(ph === 'arrived' && S.dock);
   const key = show ? ph : '';
   if (key !== newbieKey) { newbieKey = key; $('newbieSlot').innerHTML = show ? newbieHTML(ph) : ''; }
   document.querySelectorAll('[data-horn]').forEach((b) => {
@@ -1103,7 +1143,7 @@ function soundHorn() {
   HV.horn(C.ship.horn);
   if (first && !S.stampEarned) S.aboard += 1;
   // The horn counts as an emote, so it earns the Witness stamp right away
-  if (!S.stampEarned && !S.outcome) earnStamp(false, 'horn');
+  if (!S.stampEarned && !S.outcome && !S.docked) earnStamp(false, 'horn');
   evt(`${viewer.newcomer ? '<span class="tag new">FIRST VOYAGE</span>' : ''}<b>You</b> sounded the horn${first ? ` <span class="dim">· you're aboard${S.outcome ? '' : ', Witness stamp earned'}</span>` : ''}`, 'mine');
   const p = at(S.disp);
   // Reduced motion: one ring that fades in place instead of waves spreading out
@@ -1167,6 +1207,7 @@ function laneHTML() {
 }
 function statusLine() {
   const ph = phase(), r = rem();
+  if (ph === 'docked') return chatStarts() ? `Docked · momentum ${S.momentum.length} of ${momNeed()}` : 'Docked · waiting for [STREAMER]';
   if (S.held === 'offline') return 'Stream offline · voyage held';
   if (S.held === 'mod') return 'Paused by a mod';
   if (S.lap === 2 && !S.outcome) return `Bonus lap · ${fmt(r)}`;
@@ -1252,7 +1293,7 @@ function renderHost() {
     return;
   }
   const ph = S.held ? 'held' : S.lap === 2 && !S.outcome ? 'bonus' : phase();
-  const key = [ph, layout, S.reached, S.held, C.route.modsPause].join('|');
+  const key = [ph, layout, S.reached, S.held, C.route.modsPause, C.route.start].join('|');
   if (key !== hostKey) {
     hostKey = key;
     other.innerHTML = '';
@@ -1261,20 +1302,23 @@ function renderHost() {
       <div class="now" data-h="now"></div>
       <div class="say"><div class="eyebrow">SAY THIS NOW</div><p data-h="say"></p></div>
       <div class="btns three">
-        ${S.outcome ? `<button class="btn btn-primary" data-ui="startNext" data-h-btn="next"></button>` : `<button class="btn btn-ghost" data-ui="modPause" ${C.route.modsPause ? '' : 'disabled'}>${S.held === 'mod' ? 'Resume' : 'Pause'}</button>`}
+        ${S.docked ? `<button class="btn btn-primary" data-ui="setSail" ${C.route.start === 'auto' ? 'disabled title="Studio is set to automatic starts only"' : ''}>${C.route.start === 'auto' ? 'Automatic only' : 'Set sail'}</button>`
+          : S.outcome ? `<button class="btn btn-primary" data-ui="startNext" data-h-btn="next"></button>` : `<button class="btn btn-ghost" data-ui="modPause" ${C.route.modsPause ? '' : 'disabled'}>${S.held === 'mod' ? 'Resume' : 'Pause'}</button>`}
         <button class="btn btn-ghost" data-ui="shout">Shout out top crew</button>
         <button class="btn btn-ghost" data-ui="studio">Open Studio</button>
       </div>
       <small class="f">${C.route.modsPause ? 'Mods can pause and resume the voyage.' : 'Pausing is off for mods (Studio › Route).'} Cooldown between voyages: ${C.route.cooldown} min.</small>
     </div>`;
   }
-  const now = S.outcome
+  const now = S.docked
+    ? `${statusLine()}<small>${S.resume ? `Next voyage resumes from Stop ${S.resume.reached}` : `Next destination: ${esc(port())}`} · ${C.route.start === 'both' ? 'chat or you can start it' : C.route.start === 'auto' ? 'chat starts it' : 'you start it'}</small>`
+    : S.outcome
     ? `${S.outcome === 'arrived' ? `Arrived at ${esc(port())}` : `Layover at ${S.reached ? stopName(S.reached - 1) : 'the dock'}`}<small>${num(S.contributors)} contributors · ${num(S.aboard)} aboard</small>`
     : `${statusLine()} · ${toGo()} to go<small>${num(S.contributors)} contributors · ${num(S.aboard)} aboard · ${S.reached} of 4 stops</small>`;
   const nowEl = target.querySelector('[data-h="now"]'); if (nowEl && nowEl.innerHTML !== now) nowEl.innerHTML = now;
   const sayEl = target.querySelector('[data-h="say"]'); const sv = SAY[ph] ? SAY[ph]() : ''; if (sayEl && sayEl.textContent !== sv) sayEl.textContent = sv;
   const nb = target.querySelector('[data-h-btn="next"]');
-  if (nb) { const ready = S.coolLeft <= 0; nb.disabled = !ready; const t = ready ? 'Start next voyage' : `Next in ${fmt(S.coolLeft)}`; if (nb.textContent !== t) nb.textContent = t; }
+  if (nb) { const ready = S.coolLeft <= 0; nb.disabled = !ready; const t = ready ? 'Open the dock' : `Dock opens in ${fmt(S.coolLeft)}`; if (nb.textContent !== t) nb.textContent = t; }
 }
 
 // Desktop chat strip and the TV lower third show the same lane as the lock screen
@@ -1361,6 +1405,7 @@ function doAction(kind) {
   tray.hidden = true;
   const ph = phase();
   if (ph === 'arrived' || ph === 'layover') { toast('This voyage has ended'); return; }
+  if (ph === 'docked') { dockContribution(kind); return; }
   if (S.held) { toast(S.held === 'mod' ? 'The voyage is paused right now' : 'The voyage is held until [STREAMER] is back'); return; }
   if (kind === 'points') {
     if (!S.stampEarned) earnStamp(false, 'points');
@@ -1396,6 +1441,51 @@ function doAction(kind) {
     evt(`<span class="tag">1ST CLASS</span><b>You</b> upgraded to Tier ${S.tier} <em>· ship +${pc(0.08)}%</em>`, 'mine');
     toast("You'll get the Moment Card if it arrives");
   }
+}
+
+// Before boarding, a purchase adds to the momentum count and banks its progress for the first leg
+function dockContribution(kind) {
+  if (!chatStarts()) { toast('[STREAMER] starts voyages on this channel'); return; }
+  if (kind === 'points') { toast('Channel Points don’t count toward starting a voyage'); return; }
+  const amt = { cheer: 0.03, sub: 0.04, gift: 0.05, first: 0.08 }[kind];
+  S.banked += amt;
+  // The purchase still earns its place on the stamp ladder once the ship sets sail
+  S.bankedLevel = Math.max(S.bankedLevel || 0, { cheer: 1, sub: 2, gift: 3, first: 4 }[kind]);
+  if (kind === 'sub') S.subbed = true;
+  if (kind === 'first') { S.firstClass = true; S.tier = S.tier || 2; }
+  if (kind === 'cheer') S.myBits += 100;
+  const label = { cheer: 'cheered 100 Bits', sub: 'subscribed', gift: 'gifted 5 subs', first: 'upgraded to Tier 2' }[kind];
+  const counted = addMomentum('you');
+  evt(`<b>You</b> ${label} <em>· ${counted ? `momentum ${S.momentum.length} of ${momNeed()}` : 'banked for the first leg'}</em>`, 'mine');
+  toast(counted ? 'You added to the momentum' : 'You already count · this is banked for the first leg');
+  checkLaunch();
+}
+function addMomentum(name) {
+  S.momentum = S.momentum.filter((m) => S.dockT - m.at < MOM_WINDOW);
+  if (S.momentum.some((m) => m.name === name)) return false;
+  S.momentum.push({ name, at: S.dockT });
+  return true;
+}
+function checkLaunch() { if (S.docked && chatStarts() && S.momentum.length >= momNeed()) setSail('chat'); }
+// The dock opens after the cooldown; a layover's continuation carries its progress forward
+function goDock() {
+  const resume = S.outcome === 'layover' ? { p: S.anchorPos, reached: S.reached } : null;
+  restart({ docked: true, resume });
+  if (resume) evt(`<span class="tag">DOCKED</span>The ship is waiting at Stop ${resume.reached}. The next voyage finishes the trip to ${esc(port())}.`, '', false);
+}
+function setSail(how) {
+  const crew = S.momentum.map((m) => (m.name === 'you' ? 'You' : m.name)).sort((a, b) => (b === 'You') - (a === 'You'));
+  S.docked = false; S.elapsed = 0; S.lastPh = 'boarding';
+  S.nextEvt = BOARD + 1.5; S.nextMsg = 0.6;
+  if (S.resume) { S.p = S.disp = S.resume.p; for (let i = 0; i < S.resume.reached; i++) reachStop(i, true); }
+  if (S.banked) S.p = Math.min(DEST * 0.9, S.p + S.banked * ease());
+  if (S.momentum.some((m) => m.name === 'you') && !S.stampEarned) { S.contributed = true; S.myLevel = Math.max(S.myLevel, S.bankedLevel || 0); earnStamp(true); }
+  S.phaseKey = null; hostKey = null;
+  evt(how === 'chat' ? `<span class="tag">SET SAIL</span>${esc(crew.join(', '))} built the momentum <em>· now boarding for ${esc(port())}</em>`
+    : `<span class="tag">SET SAIL</span>[STREAMER] set sail <em>· now boarding for ${esc(port())}</em>`, 'gift');
+  if (S.resume) evt(`<em>Picking up from Stop ${S.resume.reached}</em> · last stream's voyage continues`, 'gift');
+  vtoast('Now boarding');
+  HV.say(`Now boarding for ${port()}.`);
 }
 
 // A refund takes back the reward, never the community's progress, and is shown only to you
@@ -1791,7 +1881,8 @@ function renderStudio() {
       <button class="btn btn-ghost golink" data-ui="upload">Upload your own flag art</button>
       <div class="cap" style="font-size:11.5px;color:var(--faint)">Colors are presets chosen to stay readable on stream. Uploaded art is reviewed before it appears.</div>`;
   } else if (stTab === 'route') {
-    h = `<div class="opt"><label for="stPort">DESTINATION</label><input type="text" id="stPort" data-path="route.port" maxlength="22" value="${esc(r.port)}"><input type="text" data-path="route.blurb" maxlength="40" value="${esc(r.blurb)}" aria-label="What the destination means"><div class="cap">Viewers see “Destination: ${esc(r.port)}, ${esc(r.blurb)}”.</div></div>
+    h = `<div class="opt"><span class="lbl">HOW VOYAGES START</span>${seg('route.start', [['both', 'Both'], ['auto', 'Chat starts them'], ['manual', 'I start them']])}<div class="cap">${r.start === 'manual' ? 'Only you or a mod can set sail.' : `Chat launches a voyage when ${WORDS[momNeed()] || momNeed()} different people cheer, sub or gift within 5 minutes (sized to your audience).`}${r.start === 'both' ? ' You can also set sail anytime from your panel.' : ''} Either way, the cooldown applies.</div></div>
+      <div class="opt"><label for="stPort">DESTINATION</label><input type="text" id="stPort" data-path="route.port" maxlength="22" value="${esc(r.port)}"><input type="text" data-path="route.blurb" maxlength="40" value="${esc(r.blurb)}" aria-label="What the destination means"><div class="cap">Viewers see “Destination: ${esc(r.port)}, ${esc(r.blurb)}”.</div></div>
       <div class="opt"><span class="lbl">STOPS AND WHAT THEY UNLOCK</span><div class="stops">${[0, 1, 2, 3].map((i) => `<span>${i + 1}</span><input type="text" data-path="route.stops.${i}" maxlength="18" placeholder="Stop ${i + 1}" value="${esc(r.stops[i])}" aria-label="Stop ${i + 1} name"><input type="text" data-path="route.rewards.${i}" maxlength="40" value="${esc(r.rewards[i])}" aria-label="Stop ${i + 1} reward">`).join('')}</div></div>
       <div class="opt"><label for="stPrize">DESTINATION REWARD</label><input type="text" id="stPrize" data-path="route.prize" maxlength="40" value="${esc(r.prize)}"></div>
       <div class="opt"><span class="lbl">DIFFICULTY</span>${seg('route.difficulty', [['auto', 'Auto'], ['manual', 'Manual']])}
@@ -1910,10 +2001,23 @@ function tick(t) {
     S.dock.left -= dt; S.stay += dt;
     if (S.stay >= STAY) collectDock(); else if (S.dock.left <= 0) S.phaseKey = null;
   }
-  if (S.outcome && !S.paused && S.coolLeft > 0) S.coolLeft = Math.max(0, S.coolLeft - dt);
+  if (S.outcome && !S.paused && S.coolLeft > 0) { S.coolLeft = Math.max(0, S.coolLeft - dt); if (S.coolLeft <= 0 && !S.preview) goDock(); }
+  if (S.docked && !S.paused) {
+    S.dockT += dt;
+    if (chatStarts() && S.dockT >= S.nextMom) {
+      const u = pick(USERS.filter((x) => !S.momentum.some((m) => m.name === x[0])));
+      if (u && addMomentum(u[0])) {
+        const what = pick(['cheered 100 Bits', 'subscribed', 'gifted a sub', 'cheered 200 Bits']);
+        evt(`<b style="color:${u[1]}">${u[0]}</b> ${what} <em>· momentum ${S.momentum.length} of ${momNeed()}</em>`);
+      }
+      S.nextMom = S.dockT + rand(5, 9);
+      checkLaunch();
+    }
+    if (S.dockT >= S.nextMsg) { chatMsg(pick(USERS), pick(CHAT.docked)); S.nextMsg = S.dockT + rand(1.6, 3.2); }
+  }
   // An offline stream holds the voyage for 10 minutes, then docks it as a layover
   if (S.held === 'offline' && !S.paused) { S.offlineLeft -= dt * 20; if (S.offlineLeft <= 0) { S.held = null; layover(false, 'offline'); S.phaseKey = null; } }
-  if (!S.paused && !S.outcome && !S.held) {
+  if (!S.paused && !S.outcome && !S.held && !S.docked) {
     S.elapsed += dt;
     if (!S.away) S.stay += dt;
     const ph = phase();
@@ -1966,6 +2070,7 @@ function jump(state) {
   const T = S.total;
   const setAt = (elapsed, stay, p) => { S.elapsed = elapsed; S.stay = stay; S.p = p; S.disp = p; S.nextEvt = Math.max(BOARD + 1, elapsed + 1); S.nextMsg = elapsed + 0.5; };
   switch (state) {
+    case 'docked': restart({ docked: true }); syncDebug(); return;
     case 'boarding': setAt(2, 12, 0); S.myLevel = 0; S.firstClass = false; seedChat('boarding', 4);
       evt('jordan_23 gifted 5 tickets · 5 new passengers boarded', '', false); chatMsg(USERS[2], "first time here, what's the boat?", false); chatMsg(USERS[3], '@dev.0 stay 30s, you get a stamp', false); break;
     case 'transit': setAt(68, 68, 0.30); S.aboard = 312; S.gifted = 23; S.viewers = 5206; seedChat('transit', 3);
@@ -1995,13 +2100,18 @@ function jump(state) {
   S.phaseKey = null; hostKey = null;
   syncDebug();
 }
-function restart() {
+function restart(opts = {}) {
   const speed = S.preview ? 1 : S.speed;
   freshState(); S.speed = speed; S.postMsgs = 0;
+  if (opts.docked) {
+    S.docked = true; S.resume = opts.resume || null; S.nextMom = rand(3, 6); S.nextMsg = 0.6;
+    // After a layover the ship waits where it dropped anchor
+    if (S.resume) { S.p = S.disp = S.resume.p; for (let i = 0; i < S.resume.reached; i++) reachStop(i, true); }
+  }
   closeSheet(); closePassport(); closeAway(); tray.hidden = true; S.ask = false; renderAsk();
   msgs.innerHTML = '';
-  chatMsg(USERS[0], "we're actually doing it lol", false);
-  chatMsg(USERS[1], 'all aboard', false);
+  chatMsg(USERS[0], S.docked ? 'boat when' : "we're actually doing it lol", false);
+  chatMsg(USERS[1], S.docked ? 'chat build the momentum' : 'all aboard', false);
   hostKey = null;
   syncDebug();
 }
@@ -2051,7 +2161,8 @@ document.addEventListener('click', (e) => {
   if (k === 'goFleets') HV.go('fleets');
   if (k === 'modPause') modPause();
   if (k === 'shout') { evt(`<b>[STREAMER]</b>: huge shoutout to ${topCrew()} for carrying this voyage`, 'streamer'); toast('Shoutout posted in chat'); }
-  if (k === 'startNext') { if (S.coolLeft <= 0) { restart(); toast('New voyage started'); } }
+  if (k === 'startNext') { if (S.coolLeft <= 0) goDock(); }
+  if (k === 'setSail') { if (S.docked && C.route.start !== 'auto') setSail('streamer'); }
 });
 // Voice lines play with captions when the viewer has them on
 function playVoice(btn) {
@@ -2085,7 +2196,7 @@ $('chatForm').addEventListener('submit', (e) => {
   $('chatInput').value = '';
   // Any chat message counts as taking part: Witness stamp, or the dock postcard
   if (S.dock && !S.dock.done && S.dock.left > 0) collectDock();
-  else if (!S.stampEarned && !S.outcome) earnStamp(false, 'chat');
+  else if (!S.stampEarned && !S.outcome && !S.docked) earnStamp(false, 'chat');
 });
 $('sheetBack').addEventListener('click', closeSheet);
 $('scrim').addEventListener('click', closeSheet);
@@ -2136,7 +2247,7 @@ $('dbgOffline').addEventListener('click', goOffline);
 $('dbgOnline').addEventListener('click', backOnline);
 $('dbgRaid').addEventListener('click', () => { if (phase() !== 'lastcall' || S.outcome) jump('lastcall'); raid(); });
 $('dbgRefund').addEventListener('click', refund);
-$('dbgCool').addEventListener('click', () => { S.coolLeft = 0; toast('Cooldown skipped'); });
+$('dbgCool').addEventListener('click', () => { if (S.outcome) { S.coolLeft = 0.001; toast('Cooldown skipped · the dock opens'); } else toast('No cooldown running'); });
 $('dbgSurge').addEventListener('click', () => { if (!S.outcome) { push(0.10); evt('<em>Community surge</em> · ship +10%', 'gift'); } });
 function syncDebug() {
   dbg.querySelectorAll('[data-speed]').forEach((b) => b.classList.toggle('on', +b.dataset.speed === S.speed));
@@ -2154,7 +2265,7 @@ barEl = HV.bar('voyage', `
   <div class="grp"><button data-ui="studio">Open Studio</button></div>`);
 applyChannel();
 setLayout('phone');
-restart();
+restart({ docked: true });
 const open = HV.takeOpen();
 if (open === 'studio') { setRole('streamer'); openStudio(); }
 else if (open && open.startsWith('passport')) openPassport('channel', open.split(':')[1] || 'voyages');
