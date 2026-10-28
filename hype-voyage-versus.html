@@ -85,6 +85,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .channel { display: flex; align-items: center; gap: 10px; padding: 10px 16px; flex: none; }
 .avatar { width: 40px; height: 40px; border-radius: 50%; background: #3a3a44; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--live); flex: none; }
 .channel .who { flex: 1; min-width: 0; }
+.vs-btn { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid #5a2a1a; color: #ffb08f; flex: none; }
+.vs-btn svg { width: 16px; height: 16px; }
+.q-close { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); flex: none; }
+.q-close:hover { background: var(--surface-2); color: var(--text); }
 .channel .name { font-weight: 700; font-size: 14px; }
 .channel .title { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .channel .title span { color: var(--rival-ink); }
@@ -358,6 +362,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       <div class="title">[Stream title] · <span>Versus [RIVAL]</span></div>
     </div>
     <div class="viewers" id="viewers">5,120</div>
+    <button class="btn btn-ghost vs-btn" data-ui="challenge" aria-label="Challenge a channel" title="Challenge a channel"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l7.5 7.5M13 3L5.5 10.5M9 12l3-3M4 9l3 3M11.5 11.5 13.5 13.5M4.5 11.5 2.5 13.5"/></svg></button>
     <button class="btn btn-primary follow" id="follow">Follow</button>
   </div>
 
@@ -393,7 +398,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
   <!-- Streamer setup -->
   <div class="quarters" id="quarters" aria-hidden="true">
-    <div class="q-head"><h1>Captain's quarters</h1><span class="role">STREAMER VIEW</span></div>
+    <div class="q-head"><h1>Captain's quarters</h1><span class="role">STREAMER VIEW</span><button class="q-close" data-ui="closeQuarters" aria-label="Close Captain's quarters"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></div>
     <div class="tabs" role="tablist">
       <button role="tab" aria-selected="true" data-qtab="ship">Ship</button>
       <button role="tab" aria-selected="false" data-qtab="chest">Treasure chest</button>
@@ -646,7 +651,13 @@ import * as HV from './voyage-shared.js';
     if (key === S.cardKey) return;
     S.cardKey = key;
     let h = '';
-    if (v === 'loading') {
+    if (v === 'quarters') {
+      h = `<div class="card">
+        <div class="eyebrow"><span>VERSUS · NO RACE RIGHT NOW</span></div>
+        <div class="sub" style="font-size:13px;color:var(--muted)">When [STREAMER] challenges another channel and they accept, both chats get 45 seconds to load a chest, then the ships race.</div>
+        <div class="btns"><button class="btn btn-primary" data-ui="challenge">Challenge a channel</button></div>
+      </div>`;
+    } else if (v === 'loading') {
       const items = myItems();
       h = `<div class="card">
         <div class="eyebrow"><span>NOW BOARDING · LOAD THE CHEST</span><span>LOCKS IN <span data-k="lock"></span></span></div>
@@ -990,8 +1001,19 @@ import * as HV from './voyage-shared.js';
   function swatchRow(label, key, list) {
     return `<div class="opt"><label>${label}</label><div class="row">${list.map((s) => `<button class="sw ${s.locked ? 'locked' : ''}" style="background:${s.c}" data-cfg="${key}" data-v="${s.c}" aria-pressed="${cfg[key] === s.c}" aria-label="${label} ${s.c}" ${s.locked ? `data-lock="${s.locked}"` : ''}></button>`).join('')}</div></div>`;
   }
-  function openQuarters() { closeSheet(); tray.hidden = true; S.phase = 'quarters'; renderQuarters(); $('quarters').classList.add('open'); $('quarters').setAttribute('aria-hidden', 'false'); }
+  // After a race the result stays behind the quarters, so closing them goes back to it
+  let backPhase = null;
+  function openQuarters(tab) {
+    if (tab) { qTab = tab; document.querySelectorAll('[data-qtab]').forEach((x) => x.setAttribute('aria-selected', x.dataset.qtab === tab)); }
+    backPhase = S.phase === 'victory' || S.phase === 'defeat' ? S.phase : null;
+    closeSheet(); tray.hidden = true; S.phase = 'quarters'; renderQuarters(); $('quarters').classList.add('open'); $('quarters').setAttribute('aria-hidden', 'false');
+  }
   function closeQuarters() { $('quarters').classList.remove('open'); $('quarters').setAttribute('aria-hidden', 'true'); }
+  function leaveQuarters() { if (S.phase === 'quarters' && backPhase) { S.phase = backPhase; S.cardKey = null; } closeQuarters(); }
+  function challengeBtn() {
+    if (S.phase === 'loading' || S.phase === 'race') { toast('Finish this race first. Challenges open when it ends'); return; }
+    openQuarters('rival');
+  }
 
   // ---------- Main loop ----------
   let last = performance.now();
@@ -1107,6 +1129,8 @@ import * as HV from './voyage-shared.js';
     if (k === 'acceptIn') { setup.rival = 2; closeSheet(); startRace(); }
     if (k === 'declineIn') { closeSheet(); toast('Declined privately · they see “not available right now”'); }
     if (k === 'blockIn') { closeSheet(); toast('No more challenges from [RIVAL 3]'); }
+    if (k === 'challenge') challengeBtn();
+    if (k === 'closeQuarters') leaveQuarters();
     if (k === 'rematch') { S.rematch = true; S.cardKey = null; toast('Rematch vote sent to [RIVAL]'); if ($('sheet').classList.contains('open')) openResult(); }
   });
   document.addEventListener('input', (e) => { if (e.target.id === 'shipName') { cfg.name = e.target.value || 'Unnamed ship'; saveChannel(); $('qFootNote').textContent = $('qFootNote').textContent.replace(/^[^·]*·/, `${cfg.name} ·`); } });
@@ -1173,7 +1197,7 @@ import * as HV from './voyage-shared.js';
   // Debug
   const dbg = $('debug');
   const toggleDebug = (force) => { dbg.hidden = force === undefined ? !dbg.hidden : !force; syncDebug(); };
-  document.addEventListener('keydown', (e) => { if (e.target.matches?.('input, select, textarea')) return; if (e.key === 'd' || e.key === 'D') toggleDebug(); if (e.key === 'Escape') tray.hidden = true; });
+  document.addEventListener('keydown', (e) => { if (e.target.matches?.('input, select, textarea')) return; if (e.key === 'd' || e.key === 'D') toggleDebug(); if (e.key === 'Escape') { tray.hidden = true; if ($('quarters').classList.contains('open')) leaveQuarters(); } });
   let taps = [];
   $('chatHead').addEventListener('click', () => { const n = Date.now(); taps = taps.filter((x) => n - x < 600); taps.push(n); if (taps.length >= 3) { taps = []; toggleDebug(); } });
   $('dbgClose').addEventListener('click', () => toggleDebug(false));
@@ -1197,7 +1221,8 @@ import * as HV from './voyage-shared.js';
   fresh();
   mountShip('me', cfg); mountShip('rv', RIVAL_CFG);
   seed('loading', 3);
-  openQuarters();
+  // Arriving from the base voyage's "Challenge a channel" button goes straight to the Challenge tab
+  openQuarters(HV.takeOpen() === 'challenge' ? 'rival' : null);
   requestAnimationFrame((t) => { last = t; tick(t); });
 })();
 </script>

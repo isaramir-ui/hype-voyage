@@ -431,6 +431,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .say p { margin: 3px 0 0; font-size: 13px; line-height: 1.45; }
 .host .btns.three .btn { padding: 8px 4px; font-size: 12px; }
 .host small.f { font-size: 11px; color: var(--faint); line-height: 1.4; }
+/* Versus challenges only start between voyages, so the button shows while docked or after one ends */
+.host .challenge { display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #5a2a1a; color: #ffb08f; }
 .role { font-size: 10px; font-weight: 800; letter-spacing: .06em; color: var(--accent-ink); background: var(--accent-deep); padding: 4px 7px; border-radius: 4px; }
 
 /* ---------- Studio ---------- */
@@ -1410,6 +1412,7 @@ function renderHost() {
         <button class="btn btn-ghost" data-ui="shout">Shout out top crew</button>
         <button class="btn btn-ghost" data-ui="studio">Open Studio</button>
       </div>
+      ${S.docked || S.outcome ? `<button class="btn btn-ghost challenge" data-ui="challenge"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l7.5 7.5M13 3L5.5 10.5M9 12l3-3M4 9l3 3M11.5 11.5 13.5 13.5M4.5 11.5 2.5 13.5"/></svg>Challenge a channel to a Versus race</button>` : ''}
       <small class="f">${C.route.modsPause ? 'Mods can pause and resume the voyage.' : 'Pausing is off for mods (Studio › Route).'} Cooldown between voyages: ${C.route.cooldown} min.</small>
     </div>`;
   }
@@ -2343,6 +2346,7 @@ document.addEventListener('click', (e) => {
   if (k === 'record') recordVoice();
   if (k === 'approve') { C.rewards.voice.status = 'approved'; persist(); }
   if (k === 'goVersus') HV.go('versus');
+  if (k === 'challenge') HV.go('versus', 'challenge');
   if (k === 'goFleets') HV.go('fleets');
   if (k === 'modPause') modPause();
   if (k === 'shout') { evt(`<b>[STREAMER]</b>: huge shoutout to ${topCrew()} for carrying this voyage`, 'streamer'); toast('Shoutout posted in chat'); }
