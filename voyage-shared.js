@@ -51,7 +51,7 @@ export function saveChannel(c) { write(KEYS.channel, c); }
 export function resetChannel() { const c = defaults(); write(KEYS.channel, c); return c; }
 
 // ---------- Viewer preferences ----------
-export function prefs() { return read(KEYS.prefs, { motion: 'system', notify: 'off', asked: false, sound: true, captions: true }); }
+export function prefs() { return read(KEYS.prefs, { motion: 'system', notify: 'off', asked: false, sound: true, captions: true, passport: 'trips' }); }
 export function savePrefs(p) { write(KEYS.prefs, p); applyMotion(); }
 export function reduced() {
   const m = prefs().motion;
