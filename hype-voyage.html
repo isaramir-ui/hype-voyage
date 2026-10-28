@@ -167,6 +167,18 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .lc-flow p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
 .lc-flow p b { color: var(--text); }
 .raidnote { font-size: 12px; color: #ffd166; font-weight: 600; }
+/* Morale: free horns and Channel Points make every paid push go further */
+.morale { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.morale .mh { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+.morale .mh .eyebrow { margin: 0; }
+.morale .mult { font-weight: 800; color: var(--faint); font-size: 12px; }
+.morale.up .mult { color: #9be8bb; }
+.morale .m b { color: var(--text); font-weight: 700; }
+.morale .m .bar { margin-top: 4px; position: relative; }
+.morale .m .bar .goal { position: absolute; top: -2px; bottom: -2px; left: 60%; width: 2px; background: var(--text); opacity: .6; }
+.morale .m.on .bar i { background: #4fd18b; }
+.morale .m.on b { color: #9be8bb; }
+
 .inner { background: var(--bg); border-radius: 8px; padding: 10px; display: flex; align-items: center; gap: 12px; }
 .inner .t { font-weight: 700; font-size: 13.5px; }
 .inner .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
@@ -743,6 +755,9 @@ body.layout-tv .sheet { left: 50%; right: auto; width: 440px; margin-left: -220p
     <div class="bs"><button id="dbgOffline">Streamer goes offline</button><button id="dbgOnline">Back online</button><button id="dbgRaid">Raid in last call</button><button id="dbgRefund">Refund my gift subs</button><button id="dbgCool">Skip cooldown</button></div>
   </div>
   <div class="bs"><button id="dbgRestart">Restart voyage</button><button id="dbgSurge">Community surge +10%</button></div>
+  <div class="grp"><label>Morale</label>
+    <div class="bs"><button id="dbgHorns">Crowd sounds the horn +20%</button><button id="dbgPts">Chat redeems 10k points</button></div>
+  </div>
   <div class="grp"><label>Metrics (simulated)</label><div class="live" id="dbgMetrics"></div></div>
   <div class="hint">Press D to toggle. The voyage length is set in Studio › Route (3:00 by default); boarding is the first 30s, last call the final 60s.</div>
 </div>
@@ -797,6 +812,14 @@ const ease = () => (C.route.difficulty === 'auto' ? 1 : [1.6, 1.25, 1, 0.8, 0.65
 // A voyage starts when enough different people contribute within a few minutes, sized to the audience.
 // Counting people rather than Bits means one big spender can't launch it alone.
 const MOM_WINDOW = 300;
+// Morale never moves the ship by itself. It makes each paid push go further, so the voyage stays a paid goal.
+// Horn: share of active chatters who sounded it in the last ~2 minutes. 60% raises Fair winds; it fades below 50%.
+// Channel Points: a chest with a fixed size per channel-size band. Filling it gives Full sails for 60 seconds.
+const HORN_GOAL = 0.6, HORN_FADE = 0.5, HORN_WINDOW = 90, SAILS_TIME = 60, MORALE_STEP = 0.25;
+const chatters = () => Math.max(20, Math.round(S.viewers * 0.06));
+const ptsNeed = () => (S.viewers < 500 ? 25000 : S.viewers < 10000 ? 50000 : 100000);
+const boost = () => 1 + (S.fair ? MORALE_STEP : 0) + (S.sailsLeft > 0 ? MORALE_STEP : 0);
+const kfmt = (n) => (n >= 1000 ? (n / 1000).toFixed(n % 1000 ? 1 : 0).replace('.0', '') + 'k' : String(n));
 const momNeed = () => Math.max(2, Math.round(Math.sqrt(S.viewers / 500)));
 const chatStarts = () => C.route.start !== 'manual';
 
@@ -816,6 +839,7 @@ function freshState() {
     total: C.route.length, lap: 1, arrived: false, bonusStops: 0, held: null, offlineLeft: 0, offlineEnd: false,
     raidBonus: false, coolLeft: 0, preview: false, ask: false, layPct: 0, firstTimers: 31, topGifts: 0,
     docked: false, dockT: 0, nextMom: 0, momentum: [], banked: 0, resume: null,
+    hornPct: 0, fair: false, pts: 0, sailsLeft: 0, myHornAt: -999,
   });
 }
 // Who is watching (persona switch in debug) and what has been delivered to their passport
@@ -995,6 +1019,7 @@ function renderCard() {
       <div class="stats"><span><b data-k="aboard"></b>aboard</span><span><b data-k="legPct"></b><span data-k="legLabel"></span></span><span><b data-k="gifted"></b>gifted on</span></div>
       <div class="bar"><i data-w="leg"></i></div>
       <div class="reveal">${reveal}</div>
+      ${moraleHTML()}
       ${actionsGrid()}
     </div>`;
   } else if (ph === 'lastcall') {
@@ -1008,6 +1033,7 @@ function renderCard() {
         <div class="stampmini solid">+1</div>
         <p>Your <b>${LEVELS[lvl].name}</b> stamp becomes <b>${lvl >= 2 ? `a gold ${LEVELS[lvl].name}` : LEVELS[nxt].name}</b> on arrival${S.stampEarned ? '' : ' (say hi in chat to get one now)'}</p>
       </div>
+      ${moraleHTML()}
       ${actionsGrid()}
     </div>`;
   } else if (ph === 'arrived' && S.dock) {
@@ -1054,6 +1080,39 @@ function dockedCardHTML() {
   </div>`;
 }
 
+function addHorns(f) {
+  S.hornPct = Math.min(1, S.hornPct + f);
+  if (!S.fair && S.hornPct >= HORN_GOAL) {
+    S.fair = true;
+    evt(`<span class="tag">FAIR WINDS</span>${Math.round(S.hornPct * 100)}% of chat sounded the horn <em>· every push goes 25% further</em>`);
+    HV.say('Fair winds. Every push goes 25 percent further.');
+  }
+}
+function addPoints(n) {
+  S.pts += n;
+  if (S.pts >= ptsNeed()) {
+    S.pts -= ptsNeed();
+    const fresh = S.sailsLeft <= 0;
+    S.sailsLeft = SAILS_TIME;
+    evt(`<span class="tag">FULL SAILS</span>Chat filled the morale chest with ${kfmt(ptsNeed())} Channel Points <em>· pushes go 25% further for ${fmt(SAILS_TIME)}${fresh ? '' : ' (timer reset)'}</em>`);
+    HV.say('Full sails. Pushes go 25 percent further for one minute.');
+  }
+}
+// Runs while the voyage is sailing: horns fade over time, and the crowd keeps both gauges moving
+function tickMorale(dt, ph) {
+  S.hornPct *= Math.exp(-dt / HORN_WINDOW);
+  const rush = ph === 'lastcall' ? 1.5 : 1;
+  if (Math.random() < dt * 1.5 * rush) addHorns(rand(0.002, 0.006));
+  if (C.route.points === 'witness' && Math.random() < dt * 0.5 * rush) addPoints(500 * pick([1, 1, 2, 3]));
+  if (S.fair && S.hornPct < HORN_FADE) { S.fair = false; evt('<span class="dim">Fair winds faded · sound the horn to bring them back</span>'); }
+  if (S.sailsLeft > 0) { S.sailsLeft = Math.max(0, S.sailsLeft - dt); if (!S.sailsLeft) evt('<span class="dim">Full sails ended · the morale chest is filling again</span>'); }
+}
+const moraleHTML = () => `<div class="morale" data-morale>
+  <div class="mh"><span class="eyebrow">MORALE</span><span class="mult" data-k="mult"></span></div>
+  <div class="m" data-m="horn"><span data-k="hornTxt"></span><div class="bar"><i data-w="horn"></i><span class="goal"></span></div></div>
+  ${C.route.points === 'witness' ? `<div class="m" data-m="pts"><span data-k="ptsTxt"></span><div class="bar"><i data-w="pts"></i></div></div>` : ''}
+</div>`;
+
 // After an early arrival the ship keeps sailing: each stop on the bonus lap gilds the postcard
 function bonusCardHTML(ph) {
   const n = S.reached;
@@ -1062,6 +1121,7 @@ function bonusCardHTML(ph) {
     <div class="ttl">We arrived early, so we're going around again</div>
     <div class="sub">Every bonus stop adds a gold star to everyone's postcard. Make all four and finish, and it becomes a golden postcard. Your stamp already leveled up and can't go back down.</div>
     <div class="meter"><div class="mrow"><span>Bonus stop ${Math.min(4, n + 1)} of 4 · ${'★'.repeat(n)}${'☆'.repeat(4 - n)}</span><b data-k="remTxt"></b></div><div class="bar gold"><i data-w="leg"></i></div></div>
+    ${moraleHTML()}
     ${actionsGrid()}
   </div>`;
 }
@@ -1110,13 +1170,19 @@ function updateLive() {
     stayLeft: S.stampEarned ? '✓' : Math.max(0, Math.ceil(STAY - S.stay)) + 's',
     dockLeft: S.dock ? fmt(S.dock.left) : '',
     offline: fmt(S.offlineLeft),
+    mult: boost() > 1 ? `×${boost().toFixed(2).replace(/0$/, '')} · pushes go further` : '×1 · no boost yet',
+    hornTxt: S.fair ? `Fair winds · ${Math.round(S.hornPct * 100)}% horned` : `Horn: ${Math.round(S.hornPct * 100)}% of chat · need 60%`,
+    ptsTxt: S.sailsLeft > 0 ? `Full sails · ${fmt(S.sailsLeft)} left` : `Points: ${kfmt(S.pts)} of ${kfmt(ptsNeed())}`,
     cool: S.preview ? '' : `Next voyage on this channel: ${S.coolLeft > 0 ? `in ${fmt(S.coolLeft)}` : 'whenever [STREAMER] starts one'} (${C.route.cooldown}-min cooldown)`,
   };
   slot.querySelectorAll('[data-k]').forEach((el) => { const v = vals[el.dataset.k]; if (v !== undefined && el.textContent !== v) el.textContent = v; });
   slot.querySelectorAll('[data-w]').forEach((el) => {
-    const w = el.dataset.w === 'stay' ? Math.min(1, S.stay / STAY) : leg.pct / 100;
+    const k = el.dataset.w;
+    const w = k === 'stay' ? Math.min(1, S.stay / STAY) : k === 'horn' ? S.hornPct : k === 'pts' ? (S.sailsLeft > 0 ? S.sailsLeft / SAILS_TIME : S.pts / ptsNeed()) : leg.pct / 100;
     el.style.width = (w * 100).toFixed(1) + '%';
   });
+  const mo = slot.querySelector('[data-morale]');
+  if (mo) { mo.classList.toggle('up', boost() > 1); mo.querySelector('[data-m="horn"]').classList.toggle('on', S.fair); mo.querySelector('[data-m="pts"]')?.classList.toggle('on', S.sailsLeft > 0); }
   $('viewers').textContent = num(S.viewers);
   $('shipBtn').classList.toggle('nudge', ph === 'lastcall' && !S.held);
   flagEls.forEach((f, i) => { f.classList.toggle('reached', i < S.reached); f.classList.toggle('gold', S.lap === 2); });
@@ -1125,7 +1191,7 @@ function updateLive() {
     $('dbgLive').textContent = `${ph}${S.lap === 2 ? ' (bonus)' : ''} · t=${fmt(S.elapsed)} of ${fmt(S.total)} · target ${(S.p * 100).toFixed(0)}% · ship ${(S.disp * 100).toFixed(0)}%`;
     if (document.activeElement !== $('dbgProg')) { $('dbgProg').value = Math.round(S.p * 100); $('dbgProgVal').textContent = Math.round(S.p * 100) + '%'; }
     const rate = Math.round(S.contributors / S.aboard * 100);
-    $('dbgMetrics').innerHTML = `Unique contributors: <b>${num(S.contributors)}</b> of ${num(S.aboard)} aboard (<b>${rate}%</b>)<br>First-timers aboard: <b>${S.firstTimers}</b> · stamped in 10s: <b>${Math.round(S.firstTimers * 0.62)}</b><br>First-time contributors back within 7 days: <b>38%</b> vs <b>24%</b> on the train (A/B target)`;
+    $('dbgMetrics').innerHTML = `Unique contributors: <b>${num(S.contributors)}</b> of ${num(S.aboard)} aboard (<b>${rate}%</b>)<br>First-timers aboard: <b>${S.firstTimers}</b> · stamped in 10s: <b>${Math.round(S.firstTimers * 0.62)}</b><br>First-time contributors back within 7 days: <b>38%</b> vs <b>24%</b> on the train (A/B target)<br>Morale ×${boost()} · horn ${Math.round(S.hornPct * 100)}% of ${num(chatters())} chatters · chest ${num(S.pts)} of ${num(ptsNeed())}`;
   }
 }
 
@@ -1177,6 +1243,8 @@ function soundHorn() {
   S.horned = true;
   HV.horn(C.ship.horn);
   if (first && !S.stampEarned) S.aboard += 1;
+  // Each person counts once per window, so spamming the horn doesn't raise morale
+  if (!S.outcome && !S.docked && S.elapsed - S.myHornAt > HORN_WINDOW) { S.myHornAt = S.elapsed; addHorns(1 / chatters()); }
   // The horn counts as an emote, so it earns the Witness stamp right away
   if (!S.stampEarned && !S.outcome && !S.docked) earnStamp(false, 'horn');
   evt(`${viewer.newcomer ? '<span class="tag new">FIRST VOYAGE</span>' : ''}<b>You</b> sounded the horn${first ? ` <span class="dim">· you're aboard${S.outcome ? '' : ', Witness stamp earned'}</span>` : ''}`, 'mine');
@@ -1409,7 +1477,7 @@ function community() {
   if (r < 0.5 && C.route.bits) {
     const bits = pick([100, 100, 200, 500]);
     amt = bits / 100 * rand(0.008, 0.012);
-    evt(`<b style="color:${u[1]}">${u[0]}</b> punched ${bits} Bits <em>· ship +${Math.max(1, Math.round(amt * ease() * 100))}%</em>`);
+    evt(`<b style="color:${u[1]}">${u[0]}</b> punched ${bits} Bits <em>· ship +${Math.max(1, Math.round(amt * ease() * boost() * 100))}%</em>`);
   } else if (r < 0.75 && C.route.gifts) {
     const n = pick([1, 5, 5, 10]);
     amt = n * 0.0035;
@@ -1430,7 +1498,7 @@ function community() {
 }
 
 function push(amt) {
-  S.p = Math.min(DEST, S.p + amt * ease() * (S.preview ? 1.7 : 1));
+  S.p = Math.min(DEST, S.p + amt * ease() * boost() * (S.preview ? 1.7 : 1));
   // remember the most intense moment for the postcard's "peak frame"
   S.peakRate = S.peakRate * 0.8 + amt;
   if (S.peakRate > (S.peakMax || 0)) { S.peakMax = S.peakRate; S.peakAt = S.elapsed; }
@@ -1444,14 +1512,15 @@ function doAction(kind) {
   if (S.held) { toast(S.held === 'mod' ? 'The voyage is paused right now' : 'The voyage is held until [STREAMER] is back'); return; }
   if (kind === 'points') {
     if (!S.stampEarned) earnStamp(false, 'points');
-    else toast('You already have your stamp. Channel Points don’t move the ship.');
-    evt(`<b>You</b> spent 500 Channel Points <span class="dim">· Witness stamp, ship unchanged</span>`, 'mine');
+    else toast(`+500 to the morale chest · ${kfmt(S.pts + 500)} of ${kfmt(ptsNeed())}`);
+    evt(`<b>You</b> added 500 Channel Points to the morale chest <span class="dim">· ${kfmt(S.pts + 500)} of ${kfmt(ptsNeed())}</span>`, 'mine');
+    addPoints(500);
     return;
   }
   // Taking part in any way earns the stamp and counts you as a contributor
   if (!S.stampEarned) { S.stampEarned = true; if (!HV.prefs().asked && !S.preview) { S.ask = true; renderAsk(); } }
   if (!S.contributed) { S.contributed = true; S.contributors += 1; }
-  const pc = (a) => Math.round(a * ease() * 100);
+  const pc = (a) => Math.round(a * ease() * boost() * 100);
   if (kind === 'cheer') {
     push(0.03); S.myBits += 100;
     S.myLevel = Math.max(S.myLevel, 1);
@@ -2002,7 +2071,7 @@ function renderStudio() {
           : `<input type="range" min="1" max="5" step="1" value="${r.level}" data-path-num="route.level" aria-label="Difficulty"><div class="cap">${LEVEL_NAMES[r.level - 1]}: each contribution moves the ship ${Math.round(ease() * 100)}% as far as Standard.</div>`}</div>
       <div class="opt"><span class="lbl">VOYAGE LENGTH</span>${seg('route.length', [[180, '3 min'], [240, '4 min'], [300, '5 min']])}<div class="cap">Last call is always the final minute.</div></div>
       <div class="opt"><span class="lbl">WHAT MOVES THE SHIP</span><div class="row">${[['bits', 'Bits'], ['subs', 'Subs'], ['gifts', 'Gift subs']].map(([k, n]) => `<button class="chipbtn" data-st-tog="route.${k}" aria-pressed="${r[k]}">${r[k] ? '✓ ' : ''}${n}</button>`).join('')}<span class="chipbtn" aria-disabled="true" style="opacity:.6">✓ Tier 2/3</span></div></div>
-      <div class="opt"><span class="lbl">CHANNEL POINTS</span>${seg('route.points', [['off', "Don't count"], ['witness', 'Witness stamp only']])}<div class="cap">Channel Points can earn the Witness stamp but never move the ship, so the voyage stays a paid goal.</div></div>
+      <div class="opt"><span class="lbl">CHANNEL POINTS</span>${seg('route.points', [['off', "Don't count"], ['witness', 'Stamp + morale']])}<div class="cap">Channel Points earn the Witness stamp and fill the morale chest (${kfmt(ptsNeed())} at your audience size). A full chest makes every paid push go 25% further for a minute, but points never move the ship on their own.</div></div>
       <div class="opt"><span class="lbl">COOLDOWN BETWEEN VOYAGES</span>${seg('route.cooldown', [[5, '5 min'], [15, '15 min'], [30, '30 min'], [60, '1 hr']])}<div class="cap">Keeps voyages feeling special instead of a constant sales pitch.</div></div>
       ${tog('route.modsPause', 'Mods can pause a voyage', 'The clock stops and nobody loses progress')}`;
   } else if (stTab === 'rewards') {
@@ -2138,6 +2207,7 @@ function tick(t) {
       if (ph === 'transit' && S.lastPh === 'boarding') HV.say(`In transit to ${port()}.`);
       S.lastPh = ph;
     }
+    if (ph !== 'boarding') tickMorale(dt, ph);
     if (S.elapsed >= S.nextEvt && ph !== 'boarding') {
       community();
       S.nextEvt += rand(2, 3.6) / (ph === 'lastcall' ? 1.5 : 1);
@@ -2295,7 +2365,7 @@ function openTray() {
   if (ph === 'arrived' || ph === 'layover') { toast('This voyage has ended'); return; }
   tray.innerHTML = `<div class="eyebrow"><span>FUEL THE VOYAGE</span><span style="color:var(--accent-ink)">${Math.ceil((DEST - S.p) / DEST * 100)}% to go</span></div>
     <button class="act" data-ui="horn" data-horn style="flex-direction:row;justify-content:center;align-items:center;gap:8px">${HORN_ICON}<strong>Sound the horn</strong><small>Free</small></button>
-    ${C.route.points === 'witness' ? `<button class="act" data-act="points" style="flex-direction:row;justify-content:center;align-items:center;gap:8px"><strong>500 Channel Points</strong><small>Witness stamp · doesn't move the ship</small></button>` : ''}
+    ${C.route.points === 'witness' ? `<button class="act" data-act="points" style="flex-direction:row;justify-content:center;align-items:center;gap:8px"><strong>500 Channel Points</strong><small>Witness stamp · fills the morale chest</small></button>` : ''}
     ${actionsGrid()}<div class="note">Prototype: nothing is charged. Each option moves the ship and levels your stamp.</div>`;
   tray.hidden = false;
 }
@@ -2366,6 +2436,8 @@ $('dbgRaid').addEventListener('click', () => { if (phase() !== 'lastcall' || S.o
 $('dbgRefund').addEventListener('click', refund);
 $('dbgCool').addEventListener('click', () => { if (S.outcome) { S.coolLeft = 0.001; toast('Cooldown skipped · the dock opens'); } else toast('No cooldown running'); });
 $('dbgSurge').addEventListener('click', () => { if (!S.outcome) { push(0.10); evt('<em>Community surge</em> · ship +10%', 'gift'); } });
+$('dbgHorns').addEventListener('click', () => { if (!S.outcome && !S.docked) { addHorns(0.2); evt(`<span class="dim">${num(Math.round(chatters() * 0.2))} people sounded the horn</span>`); } });
+$('dbgPts').addEventListener('click', () => { if (C.route.points !== 'witness') { toast('Channel Points are off in Studio › Route'); return; } if (!S.outcome && !S.docked) { evt('<span class="dim">Chat redeemed 10,000 Channel Points</span>'); addPoints(10000); } });
 function syncDebug() {
   dbg.querySelectorAll('[data-speed]').forEach((b) => b.classList.toggle('on', +b.dataset.speed === S.speed));
   $('dbgPause').textContent = S.paused ? 'Resume' : 'Pause';
